@@ -25,6 +25,7 @@ clone without submodules: `git submodule update --init`.
 
 ```
 ├── pixi.toml                # environment + tasks
+├── AGENTS.md                # rules for coding agents (environment, dependencies, hardware safety)
 ├── UPSTREAM_BUGS.md         # third-party bugs worked around here, to fix upstream
 ├── external_packages/       # git submodules, never edited
 │   ├── rebot_arm_rs_ros2/       # arm driver, description, bringup (pixi-build-ros)
