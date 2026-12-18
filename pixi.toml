@@ -24,16 +24,15 @@ cxx_compiler_version = ["15"]
 can-up = "sudo ip link set can0 down; sudo ip link set can0 type can bitrate 1000000 restart-ms 100 && sudo ip link set can0 up && ip -br link show can0"
 # motorbridge tools; each owns can0, so stop `real` first.
 scan = "motorbridge-cli scan --vendor robstride --channel can0 --start-id 1 --end-id 7 --timeout-ms 500"
-# For MotorBridge Studio. Holds the bus: stop it before scan/enable.
+# For MotorBridge Studio. Holds the bus: stop it before scan.
 gateway = "motorbridge-gateway -- --bind 127.0.0.1:9002 --transport socketcan --channel can0"
-enable = "python enable.py"
 
 # Builds src/ and, from the Seeed submodule, only rebotarm_moveit_config (kinematics, joint
 # limits and OMPL configs). The arm stack itself is a pixi-build dependency below.
 build = "colcon build --symlink-install --base-paths src external_packages/reBotArmController_ROS2/src/rebotarm_moveit_config"
 # Mock hardware + RViz robot view. Nothing touches CAN.
 mock = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_bringup mock.launch.py'", depends-on = ["build"] }
-# Real arm (owns can0; stop gateway/enable.py first). Enables motors on launch; Ctrl-C does NOT
+# Real arm (owns can0; stop gateway first). Enables motors on launch; Ctrl-C does NOT
 # disable them. Starts in HOLD; `pixi run real activate_trajectory_controller:=true` to accept trajectories.
 real = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_bringup real_world.launch.py can_interface:=can0 activate_trajectory_controller:=false \"$@\"' --", depends-on = ["build"] }
 # Joint-space move to rest (all 0) over 8 s. No collision check: run from a clear pose.
