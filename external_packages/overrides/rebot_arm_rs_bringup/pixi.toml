@@ -1,0 +1,19 @@
+# rebot_arm_rs_bringup, with its controller deps redirected to the
+# patched wrappers in this directory. Other siblings are listed because discovery resolves
+# relative to this wrapper dir.
+[package.build.backend]
+name = "pixi-build-ros"
+version = "0.*"
+
+[package.build.source]
+path = "../../rebot_arm_rs_ros2/rebot_arm_rs_bringup"
+
+[package.run-dependencies]
+ros-jazzy-mit-damping-controller = { path = "../mit_damping_controller" }
+ros-jazzy-mit-impedance-controller = { path = "../mit_impedance_controller" }
+ros-jazzy-mit-controller = { path = "../../zephyr_controllers/mit_controller/package.xml" }
+ros-jazzy-mit-position-adapter-controller = { path = "../mit_position_adapter_controller" }
+ros-jazzy-rebot-arm-rs-description = { path = "../../rebot_arm_rs_ros2/rebot_arm_rs_description/package.xml" }
+ros-jazzy-rebot-robstride-protocol = { path = "../../rebot_arm_rs_ros2/rebot_robstride_protocol/package.xml" }
+ros-jazzy-shared-can-interface = { path = "../../shared_can_hardware/shared_can_interface/package.xml" }
+ros-jazzy-shared-can-ros2 = { path = "../../shared_can_hardware/shared_can_ros2/package.xml" }

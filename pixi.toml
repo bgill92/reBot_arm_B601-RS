@@ -1,0 +1,64 @@
+[workspace]
+authors = ["Bilal Gill <5256190+bgill92@users.noreply.github.com>"]
+channels = ["robostack-jazzy", "conda-forge"]
+name = "reBot_arm_B601-RS_hw"
+# Ubuntu 24.04 glibc; needed for the 2.39 sysroot (CAN kernel headers >= 5.11).
+platforms = [{ name = "ubuntu-24", platform = "linux-64", glibc = "2.39" }]
+version = "0.1.0"
+preview = ["pixi-build"]
+
+# Applies to the packages pixi-build-ros builds from external_packages/.
+[workspace.build-variants]
+# Match the env, which motorbridge pins to Python 3.12 (no cp314 Linux wheel), and with it
+# RoboStack Jazzy's mutex 0.19; otherwise pixi-build picks the newest (3.14 / 0.21).
+python = ["3.12.*"]
+ros2_distro_mutex = ["0.19.*"]
+# Kernel headers >= 5.11 for can_frame.len (shared_can_ros2).
+c_stdlib_version = ["2.39"]
+# Same compiler as RoboStack's own Jazzy builds.
+c_compiler_version = ["15"]
+cxx_compiler_version = ["15"]
+
+[tasks]
+# Needs sudo: run in a normal terminal, not via an agent's `!` prefix.
+can-up = "sudo ip link set can0 down; sudo ip link set can0 type can bitrate 1000000 restart-ms 100 && sudo ip link set can0 up && ip -br link show can0"
+# motorbridge tools; each owns can0, so stop `real` first.
+scan = "motorbridge-cli scan --vendor robstride --channel can0 --start-id 1 --end-id 7 --timeout-ms 500"
+# For MotorBridge Studio. Holds the bus: stop it before scan/enable.
+gateway = "motorbridge-gateway -- --bind 127.0.0.1:9002 --transport socketcan --channel can0"
+enable = "python enable.py"
+
+# Builds src/ and, from the Seeed submodule, only rebotarm_moveit_config (kinematics, joint
+# limits and OMPL configs). The arm stack itself is a pixi-build dependency below.
+build = "colcon build --symlink-install --base-paths src external_packages/reBotArmController_ROS2/src/rebotarm_moveit_config"
+# Mock hardware + RViz robot view. Nothing touches CAN.
+mock = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_bringup mock.launch.py'", depends-on = ["build"] }
+# Real arm (owns can0; stop gateway/enable.py first). Enables motors on launch; Ctrl-C does NOT
+# disable them. Starts in HOLD; `pixi run real activate_trajectory_controller:=true` to accept trajectories.
+real = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_bringup real_world.launch.py can_interface:=can0 activate_trajectory_controller:=false \"$@\"' --", depends-on = ["build"] }
+# Joint-space move to rest (all 0) over 8 s. No collision check: run from a clear pose.
+home = "bash -c 'source install/setup.bash && ros2 action send_goal /rebot_arm_rs_trajectory_controller/follow_joint_trajectory control_msgs/action/FollowJointTrajectory \"{trajectory: {joint_names: [joint1,joint2,joint3,joint4,joint5,joint6], points: [{positions: [0,0,0,0,0,0], time_from_start: {sec: 8}}]}}\"'"
+# MoveIt + RViz. Mock by default; `pixi run moveit mock:=false` with `real` running.
+moveit = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_moveit moveit.launch.py \"$@\"' --", depends-on = ["build"] }
+
+[dependencies]
+# ROS dependencies of src/ come from its package.xml through [dev]; list here only tools, the
+# pixi-built arm stack, and what no package.xml names.
+python = "3.12.*"
+ros-jazzy-desktop = ">=0.11.0,<0.12"
+ros-jazzy-ros2controlcli = "*"
+colcon-common-extensions = ">=0.3.0,<0.4"
+c-compiler = "*"
+cxx-compiler = "*"
+cmake = ">=4.5.1,<5"
+ninja = ">=1.13.2,<2"
+# xiayip's native ros2_control stack (+ zephyr controllers, shared_can_hardware), built by
+# pixi-build-ros from the submodules. The wrapper works around upstream packaging bugs.
+ros-jazzy-rebot-arm-rs-bringup = { path = "external_packages/overrides/rebot_arm_rs_bringup" }
+
+# Installs the build and run dependencies src/ package.xml files declare; colcon builds them.
+[dev]
+ros-jazzy-rebot-arm-rs-moveit = { path = "src/rebot_arm_rs_moveit/package.xml" }
+
+[pypi-dependencies]
+motorbridge = "==0.6.1"

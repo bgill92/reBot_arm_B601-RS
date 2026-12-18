@@ -1,0 +1,12 @@
+[submodule "external_packages/reBotArmController_ROS2"]
+	path = external_packages/reBotArmController_ROS2
+	url = https://github.com/Seeed-Projects/reBotArmController_ROS2.git
+[submodule "external_packages/rebot_arm_rs_ros2"]
+	path = external_packages/rebot_arm_rs_ros2
+	url = https://github.com/xiayip/rebot_arm_rs_ros2.git
+[submodule "external_packages/shared_can_hardware"]
+	path = external_packages/shared_can_hardware
+	url = https://github.com/xiayip/shared_can_hardware.git
+[submodule "external_packages/zephyr_controllers"]
+	path = external_packages/zephyr_controllers
+	url = https://github.com/xiayip/zephyr_controllers.git

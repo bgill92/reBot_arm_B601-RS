@@ -1,0 +1,11 @@
+# zephyr_controllers/gravity_compensation_model: its CMake config exports eigen3_cmake_module
+# to dependents, but package.xml lists it only as a buildtool dep. Ship it as a run dep.
+[package.build.backend]
+name = "pixi-build-ros"
+version = "0.*"
+
+[package.build.source]
+path = "../../zephyr_controllers/gravity_compensation_model"
+
+[package.run-dependencies]
+ros-jazzy-eigen3-cmake-module = "*"
