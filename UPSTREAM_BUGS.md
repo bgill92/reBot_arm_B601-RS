@@ -31,6 +31,45 @@ repo are listed so they can be removed once a fix lands.
   this for `<test_depend>`s with testing off.
   - Workaround: each wrapper in `external_packages/overrides/` lists its sibling deps explicitly.
 
+## Usability
+
+- [ ] **xiayip/rebot_arm_rs_ros2** `rebot_arm_rs_bringup/launch/bringup.launch.py`: the gripper
+  controller is spawned only when the `description_file` argument equals
+  `'rebot_arm_rs_with_official_parallel_gripper.urdf.xacro'`. Any other description with the
+  gripper, such as one that adds a TCP frame or is passed by absolute path, enables motor 7 but
+  leaves it with no controller.
+  - Fix: a `with_official_gripper` launch argument (or detect the gripper joint in the URDF).
+  - Workaround: `src/rebot_arm_rs_moveit/launch/robot.launch.py` spawns
+    `rebot_arm_rs_gripper_controller` itself.
+
+- [ ] **xiayip/rebot_arm_rs_ros2** `rebot_arm_rs.ros2_control.xacro`: the official gripper's
+  motor endpoints are hard-coded (`closed_position` 0.0, `open_position` 5.0 rad). They depend on
+  where each unit's motor 7 was zeroed. On this arm they are 2.18 / 8.54 rad, so "close" drove the
+  motor 2.2 rad past its closed stop and it stalled into a CAN device fault.
+  - Fix: make the endpoints xacro arguments, and document how to measure them (param `0x7019`
+    with the fingers moved by hand).
+  - Workaround: `src/rebot_arm_rs_moveit/urdf/rebot_arm_rs_gripper.urdf.xacro` redefines the
+    `rebot_arm_rs_official_gripper_interfaces` macro with this unit's endpoints.
+
+- [ ] **xiayip/rebot_arm_rs_ros2** `rebot_robstride_protocol` (`RebotGripperProtocol`): the gripper
+  has no grip-force or torque limit. It exports only `position` and `velocity` command interfaces,
+  and the MIT command uses a fixed `mit_kp` 50. Closing on an object squeezes with
+  `kp × (target − actual)`, which hits the RS-00's torque limit. Here, commanded fully closed on a
+  small cardboard box, it kept closing with no force limit. Force-limiting controllers (ros2_controllers'
+  `max_effort_interface`, zephyr's `normalized_gripper_controller` `max_effort`) need an effort
+  command interface.
+  - Fix: export an effort/torque-limit command interface that the protocol enforces, e.g. by
+    clamping `kp × error` and `t_ff` per cycle, or by writing the motor's torque-limit parameter
+    (check whether the firmware applies it in MIT mode).
+  - Workaround: none yet (see README TODO: client-side force-limited grasp).
+- [ ] **ros-controls/ros2_controllers** `parallel_gripper_action_controller` (Jazzy):
+  with `allow_stalling: true`, a stall returns the goal as *succeeded* but leaves the original
+  position target commanded. A position-only gripper then keeps squeezing at whatever force that
+  target produces, indefinitely. Cancelling the goal does call `set_hold_position()`.
+  - Fix: on a stall, hold the current position (or `current + small offset` for a set grip force)
+    instead of the original target.
+  - Workaround: cancel the goal after contact (see README TODO).
+
 ## Licensing
 
 - [ ] **xiayip/rebot_arm_rs_ros2**, **xiayip/shared_can_hardware**, **xiayip/zephyr_controllers**:

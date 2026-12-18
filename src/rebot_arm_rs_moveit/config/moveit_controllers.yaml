@@ -9,9 +9,16 @@ moveit_controller_manager: moveit_simple_controller_manager/MoveItSimpleControll
 moveit_simple_controller_manager:
   controller_names:
     - rebot_arm_rs_trajectory_controller
+    - rebot_arm_rs_gripper_controller
 
   rebot_arm_rs_trajectory_controller:
     action_ns: follow_joint_trajectory
     type: FollowJointTrajectory
     default: true
     joints: [joint1, joint2, joint3, joint4, joint5, joint6]
+
+  rebot_arm_rs_gripper_controller:
+    action_ns: gripper_cmd
+    type: ParallelGripperCommand
+    default: true
+    joints: [gripper_command_joint]

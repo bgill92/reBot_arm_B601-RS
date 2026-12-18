@@ -1,10 +1,11 @@
 """MoveIt + RViz against xiayip's native ros2_control stack (rebot_arm_rs_ros2).
 
 mock:=true  (default) also starts that stack on mock hardware.
-mock:=false assumes real_world.launch.py is already running.
+mock:=false assumes `pixi run real` (robot.launch.py) is already running.
 
 Kinematics, joint limits and OMPL configs come from Seeed's rebotarm_moveit_config; the robot
-model is xiayip's URDF, so MoveIt, TF and /joint_states all agree.
+model is urdf/rebot_arm_rs_gripper.urdf.xacro (xiayip's arm + gripper + gripper_tcp); robot.launch.py
+loads the same file so MoveIt, TF and /joint_states all agree.
 """
 
 from pathlib import Path
@@ -20,13 +21,13 @@ from moveit_configs_utils import MoveItConfigsBuilder
 
 def generate_launch_description():
     here = Path(get_package_share_directory("rebot_arm_rs_moveit"))
-    xiayip = Path(get_package_share_directory("rebot_arm_rs_description"))
-    bringup = Path(get_package_share_directory("rebot_arm_rs_bringup"))
+    # xiayip arm + official gripper + gripper_tcp; robot.launch.py loads the same file.
+    urdf = here / "urdf" / "rebot_arm_rs_gripper.urdf.xacro"
 
     cfg = (
         MoveItConfigsBuilder("rebot_arm_rs", package_name="rebotarm_moveit_config")
         .robot_description(
-            file_path=str(xiayip / "urdf" / "rebot_arm_rs.urdf.xacro"),
+            file_path=str(urdf),
             mappings={"use_mock_hardware": "true"},  # only the ros2_control tag differs; MoveIt ignores it
         )
         .robot_description_semantic(file_path=str(here / "config" / "rebot_arm_rs.srdf"))
@@ -38,11 +39,17 @@ def generate_launch_description():
         .to_moveit_configs()
     )
     params = cfg.to_dict()
+    # Seeed's joint_limits_rs.yaml covers joint1-6 only; MoveIt's time parameterization also needs
+    # an acceleration limit for the (normalized, 0 = open .. 1 = closed) gripper joint.
+    params["robot_description_planning"]["joint_limits"]["gripper_command_joint"] = {
+        "has_velocity_limits": True, "max_velocity": 1.0,
+        "has_acceleration_limits": True, "max_acceleration": 2.0,
+    }
 
     return LaunchDescription([
         DeclareLaunchArgument("mock", default_value="true"),
         IncludeLaunchDescription(
-            str(bringup / "launch" / "bringup.launch.py"),
+            str(here / "launch" / "robot.launch.py"),
             launch_arguments={"use_mock_hardware": "true", "activate_trajectory_controller": "true"}.items(),
             condition=IfCondition(LaunchConfiguration("mock")),
         ),

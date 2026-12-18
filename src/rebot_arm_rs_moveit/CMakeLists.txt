@@ -3,6 +3,6 @@ project(rebot_arm_rs_moveit NONE)
 
 find_package(ament_cmake REQUIRED)
 
-install(DIRECTORY config launch DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY config launch urdf DESTINATION share/${PROJECT_NAME})
 
 ament_package()
