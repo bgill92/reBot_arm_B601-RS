@@ -1,0 +1,42 @@
+# TOPP-RA / roboplan joint limits for the reBot B601-RS (experimental).
+#
+# CONSERVATIVE PLACEHOLDERS — these values exist nowhere else in this repo and are
+# NOT derived from the RS-06/RS-00 manuals. They are floored by the impedance
+# controller's commissioned operational limits (position_rate_limit in
+# rebot_arm_rs_bringup/config/controllers.yaml: [1.0, 0.6, 0.6, 1.0, 1.0, 1.0] rad/s)
+# so roboplan moves no faster than the compliant stack is allowed to.
+# Re-derive from the motor manuals and per-unit testing before real-hardware use.
+#
+# The URDF's own velocity limits (40-50) are motor-side electrical limits, far above
+# what the joints may physically command; importJointLimitsFromConfig overrides them.
+# gripper_command_joint is normalized (0 = open .. 1 = closed), not radians.
+
+joint_limits:
+  joint1:
+    max_velocity: [1.0]
+    max_acceleration: [1.0]
+    max_jerk: [10.0]
+  joint2:
+    max_velocity: [0.6]
+    max_acceleration: [0.6]
+    max_jerk: [10.0]
+  joint3:
+    max_velocity: [0.6]
+    max_acceleration: [0.6]
+    max_jerk: [10.0]
+  joint4:
+    max_velocity: [1.0]
+    max_acceleration: [1.0]
+    max_jerk: [10.0]
+  joint5:
+    max_velocity: [1.0]
+    max_acceleration: [1.0]
+    max_jerk: [10.0]
+  joint6:
+    max_velocity: [1.0]
+    max_acceleration: [1.0]
+    max_jerk: [10.0]
+  gripper_command_joint:
+    max_velocity: [0.25]   # matches the GripperActionController's max_velocity
+    max_acceleration: [0.5]
+    max_jerk: [5.0]

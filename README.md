@@ -34,12 +34,14 @@ clone without submodules: `git submodule update --init`.
 │   ├── reBotArmController_ROS2/ # Seeed; only rebotarm_moveit_config is built (colcon)
 │   └── overrides/               # pixi-build wrappers that patch upstream packaging bugs
 └── src/
-    └── rebot_arm_rs_moveit/
-        ├── urdf/                # arm + official gripper + gripper_tcp (xiayip macros)
-        ├── launch/robot.launch.py   # xiayip bringup with that model + gripper controller (mock or real)
-        ├── launch/moveit.launch.py  # MoveIt + RViz
-        └── config/              # SRDF (tip gripper_tcp), MoveIt controller mapping, RViz config
+    ├── rebot_arm_rs_moveit/
+    │   ├── urdf/                # arm + official gripper + gripper_tcp (xiayip macros)
+    │   ├── launch/robot.launch.py   # xiayip bringup with that model + gripper controller (mock or real)
+    │   ├── launch/moveit.launch.py  # MoveIt + RViz
+    │   └── config/              # SRDF (tip gripper_tcp), MoveIt controller mapping, RViz config
+    └── rebot_arm_rs_roboplan/   # experimental roboplan planner (see below)
 ```
+
 
 `overrides/` holds one `pixi.toml` per patched package: it builds the untouched submodule source
 with a fix (an extra compiler flag or a missing dependency). Each workaround is listed in
@@ -57,8 +59,73 @@ with a fix (an extra compiler flag or a missing dependency). Each workaround is 
 | `pixi run moveit` | MoveIt + RViz on mock hardware. `mock:=false` to plan against the real arm. |
 | `pixi run real` | Real arm and gripper. **Enables all 7 motors on launch.** Starts in HOLD; pass `activate_trajectory_controller:=true` to accept trajectories. |
 | `pixi run home` | Moves all joints to 0 (the rest pose) over 8 s, straight in joint space, no collision check. |
+| `pixi run roboplan` | Experimental roboplan planner + RViz on mock hardware (see "Planning with roboplan"). |
 
 Only one program may use `can0` at a time: `real`, `scan` and `gateway` exclude each other.
+
+## Planning with roboplan (experimental)
+
+`src/rebot_arm_rs_roboplan` is a functional spike of [roboplan](https://github.com/open-planning/roboplan)
+(Pinocchio-based classical planning: RRT, Cartesian paths via OInK, TOPP-RA timing) as an
+alternative to MoveIt 2. It is strictly additive: removing the `roboplan-python` pixi dependency
+and that directory leaves `pixi run moveit` / `real` untouched. MoveIt remains the known-good path.
+
+The planner node builds a roboplan `Scene` from the same URDF/SRDF as MoveIt, subscribes to
+`/joint_states`, and executes through the existing ros2_control stack:
+
+- arm goals (joint1–6, the SRDF `arm` group) → `/rebot_arm_rs_trajectory_controller/follow_joint_trajectory`
+- gripper open/close → `/rebot_arm_rs_gripper_controller/gripper_cmd` (`ParallelGripperCommand`,
+  normalized 0 = open / 1 = closed). Joint7 rides its own controller, **not** the arm trajectory:
+  the JTC only commands joint1–6 and the gripper controller owns joint7's command interface.
+
+TOPP-RA limits live in `config/roboplan_joint_limits.yaml` and are conservative placeholders
+(floored by the impedance controller's commissioned rate limits), **not** manual-derived values —
+re-derive them before real-hardware use. Planning checks collisions against the SRDF pairs and
+the whole timed trajectory is re-checked before execution; infeasible goals (out of limits,
+self-collision, unreachable Cartesian target) fail cleanly without sending anything to the arm.
+
+What is given up versus MoveIt: execution-time monitoring. A roboplan run is pre-planned
+collision checking plus JTC position tracking; there is no runtime obstacle or path-error
+response beyond what the JTC's own constraints do.
+
+### Mock usage
+
+```bash
+pixi run roboplan            # mock hardware + planner + RViz
+
+# joint-space goal (arm group, rad):
+ros2 action send_goal /plan_and_execute rebot_arm_rs_roboplan/action/PlanAndExecute \
+  "{joint_positions: [0.3, 0.2, 0.5, 0.3, 0.1, 0.0]}"
+
+# Cartesian goal (gripper_tcp pose in base_link):
+ros2 action send_goal /plan_and_execute rebot_arm_rs_roboplan/action/PlanAndExecute \
+  "{target_pose: {header: {frame_id: base_link}, pose: {position: {x: 0.22, y: -0.05, z: 0.54}, \
+    orientation: {x: 0.0, y: 0.0, z: 0.0, w: 1.0}}}}"
+
+# gripper (true = close, false = open):
+ros2 service call /gripper std_srvs/srv/SetBool "{data: true}"
+```
+
+### Real hardware (you run these, not an agent)
+
+Follow "Testing on the real arm" up to step 4 (`pixi run real activate_trajectory_controller:=true`),
+then, in a second terminal: `pixi run roboplan mock:=false` and send **one small move first**.
+Abort = cut the 48 V: the driver never disables the motors, not even on Ctrl-C.
+
+### Why not drop ros2_control for a vendor SDK
+
+Researched and rejected for now. There is no official vendor arm SDK: RobStride's
+`robstride-dynamics` (PyPI, MIT) is motor-level Python only, and the Seeed-endorsed no-ROS stack
+(MotorBridge + `reBotArm_control_py` Pinocchio kinematics, no license file + `LAN-GER/rebot_control`,
+MIT, no software joint limits) would mean re-writing trajectory generation, joint-limit/workspace
+enforcement, enable confirmation (RobStride enables are unacked), fault clearing and gripper
+calibration, and losing mock hardware and the driver's pre-enable safety checks — an estimated
+1–2+ weeks with unresolved safety gaps (e.g. `CAN_TIMEOUT` bus-loss behavior unverified on this
+firmware). Revisit only if the roboplan path pays off or leaving ROS becomes a hard requirement.
+
+Note: `roboplan-python` is pinned to 0.8.0 because 0.9.0 requires octomap 2.x, which conflicts
+with MoveIt's geometric-shapes (octomap 1.10.x). Pre-1.0 API churn is expected; bump the pin
+deliberately after reading the roboplan changelog.
 
 ## Testing on the real arm
 

@@ -266,6 +266,13 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libqdldl-0.1.9-hee9eb32_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libraqm-0.11.0-h6406941_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libraw-0.22.3-hab3bfc1_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/libroboplan-cartesian-planning-0.8.0-h048a5a8_3.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/libroboplan-core-0.8.0-h048a5a8_3.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/libroboplan-example-models-0.8.0-h048a5a8_3.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/libroboplan-oink-0.8.0-h048a5a8_3.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/libroboplan-rrt-0.8.0-h048a5a8_3.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/libroboplan-simple-ik-0.8.0-h048a5a8_3.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/libroboplan-toppra-0.8.0-h048a5a8_3.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/librsvg-2.62.4-ha427ee3_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libsanitizer-15.3.0-h54950a5_8.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libscotch-7.0.11-int64_h807e49d_3.conda
@@ -281,6 +288,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libtasn1-4.21.0-h7cc23a3_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libtheora-1.2.0-h85c0a6d_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libtiff-4.7.2-h6d37cbf_2.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/libtoppra-0.6.11-h079ac28_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libudev1-262.2-h26e0ef7_2.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libunistring-1.5-hcfc3c73_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libunwind-1.8.3-hd2e8b67_1.conda
@@ -368,6 +376,15 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/rav1e-0.8.1-hbab41bb_2.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/readline-8.3-h45f7bd0_2.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/rhash-1.4.6-hb03c661_2.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/roboplan-cartesian-planning-python-0.8.0-np2py312h5500e63_3.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/roboplan-common-0.8.0-np2py312h5500e63_3.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/roboplan-core-python-0.8.0-np2py312hbfe1cb0_2.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/roboplan-example-models-python-0.8.0-np2py312h5500e63_3.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/roboplan-oink-python-0.8.0-np2py312h5500e63_3.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/roboplan-python-0.8.0-hfc2019e_3.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/roboplan-rrt-python-0.8.0-np2py312h5500e63_3.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/roboplan-simple-ik-python-0.8.0-np2py312h5500e63_3.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/roboplan-toppra-python-0.8.0-np2py312h5500e63_3.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/ruby-4.0.10-h462e025_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/s2n-1.7.15-hd0c8d78_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/scipy-1.18.1-py312he827f4e_5.conda
@@ -504,6 +521,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/libstdcxx-devel_linux-64-15.3.0-hb2c5482_108.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/mccabe-0.7.0-pyhd8ed1ab_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/munkres-1.1.4-pyhd8ed1ab_1.conda
+      - conda: https://conda.anaconda.org/conda-forge/noarch/nanobind-abi-22-hc364b38_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/opencl-headers-2025.06.13-hcee39b2_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/packaging-26.4-pyhc364b38_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/pep517-0.13.0-pyhd8ed1ab_0.tar.bz2
@@ -551,6 +569,7 @@ environments:
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-desktop-0.11.0-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-eigen3-cmake-module-0.3.1-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-generate-parameter-library-0.7.7-hb0f4dca_25.conda
+      - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-geometry-msgs-5.3.8-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-hardware-interface-4.49.0-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-joint-state-broadcaster-4.43.0-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-joint-state-publisher-gui-2.4.3-hb0f4dca_25.conda
@@ -569,12 +588,18 @@ environments:
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-rclcpp-28.1.22-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-rclcpp-action-28.1.22-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-rclcpp-lifecycle-28.1.22-hb0f4dca_25.conda
+      - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-rclpy-7.1.12-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-realtime-tools-3.13.0-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-robot-state-publisher-3.3.4-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-ros-environment-4.2.1-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-ros-workspace-1.0.3-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-ros2controlcli-4.49.0-hb0f4dca_25.conda
+      - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-rosidl-default-generators-1.6.1-hb0f4dca_25.conda
+      - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-rosidl-default-runtime-1.6.1-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-rviz2-14.1.24-hb0f4dca_25.conda
+      - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-sensor-msgs-5.3.8-hb0f4dca_25.conda
+      - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-std-msgs-5.3.8-hb0f4dca_25.conda
+      - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-std-srvs-5.3.8-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-tf2-ros-0.36.23-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-topic-based-ros2-control-0.3.0-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-trajectory-msgs-5.3.8-hb0f4dca_25.conda
@@ -5848,6 +5873,142 @@ packages:
     - libraw >=0.22.3,<0.23.0a0
   size: 750787
   timestamp: 1793041625190
+- conda: https://conda.anaconda.org/conda-forge/linux-64/libroboplan-cartesian-planning-0.8.0-h048a5a8_3.conda
+  sha256: 24f9478f82a25e3a35fa0a4dcd48c9c39f12c896e32dac9ea8193b55955c7fe8
+  md5: d792063a80302a08ea31383efb082ded
+  depends:
+  - libstdcxx >=15
+  - libgcc >=15
+  - __glibc >=2.17,<3.0.a0
+  - eigen-abi >=5.0.1.80,<5.0.1.81.0a0
+  - libroboplan-toppra >=0.8.0,<0.8.1.0a0
+  - libroboplan-oink >=0.8.0,<0.8.1.0a0
+  - libroboplan-core >=0.8.0,<0.8.1.0a0
+  - qhull >=2020.2,<2020.3.0a0
+  license: MIT
+  license_family: MIT
+  purls: []
+  run_exports:
+    weak:
+    - libroboplan-cartesian-planning >=0.8.0,<0.8.1.0a0
+  size: 101714
+  timestamp: 1797161888460
+- conda: https://conda.anaconda.org/conda-forge/linux-64/libroboplan-core-0.8.0-h048a5a8_3.conda
+  sha256: 8d73c598eebc40adc5ec05bb41c6390addf61bf5f5ba5b062a043a0c2989b4f9
+  md5: f234e9cb75aca4a7ca68c1581c0f86cd
+  depends:
+  - cpp-expected
+  - libstdcxx >=15
+  - libgcc >=15
+  - __glibc >=2.17,<3.0.a0
+  - libcoal >=3.0.4,<3.0.5.0a0
+  - libpinocchio >=4.1.0,<4.1.1.0a0
+  - tinyxml2 >=11.0.0,<11.1.0a0
+  - eigen-abi >=5.0.1.80,<5.0.1.81.0a0
+  - yaml-cpp >=0.8.0,<0.9.0a0
+  license: MIT
+  license_family: MIT
+  purls: []
+  run_exports:
+    weak:
+    - libroboplan-core >=0.8.0,<0.8.1.0a0
+  size: 488277
+  timestamp: 1797161888460
+- conda: https://conda.anaconda.org/conda-forge/linux-64/libroboplan-example-models-0.8.0-h048a5a8_3.conda
+  sha256: 92c12409abdd92ddeedb6d8b765fdd3e4684c1d679cec784c52aa99899ef3117
+  md5: c210379d6181aa1c48cb6df76a28bebc
+  depends:
+  - libstdcxx >=15
+  - libgcc >=15
+  - __glibc >=2.17,<3.0.a0
+  license: MIT
+  license_family: MIT
+  purls: []
+  run_exports:
+    weak:
+    - libroboplan-example-models >=0.8.0,<0.8.1.0a0
+  size: 29411840
+  timestamp: 1797161888460
+- conda: https://conda.anaconda.org/conda-forge/linux-64/libroboplan-oink-0.8.0-h048a5a8_3.conda
+  sha256: 2d29a42f2c2fc5b0a28c80768d05b49ebc84bf9e91c103dc977630ef2122c467
+  md5: 8c8340538b30d7256a2867d04c3fa132
+  depends:
+  - __glibc >=2.17,<3.0.a0
+  - libstdcxx >=15
+  - libgcc >=15
+  - qhull >=2020.2,<2020.3.0a0
+  - libcoal >=3.0.4,<3.0.5.0a0
+  - libpinocchio >=4.1.0,<4.1.1.0a0
+  - eigen-abi >=5.0.1.80,<5.0.1.81.0a0
+  - libroboplan-core >=0.8.0,<0.8.1.0a0
+  license: MIT
+  license_family: MIT
+  purls: []
+  run_exports:
+    weak:
+    - libroboplan-oink >=0.8.0,<0.8.1.0a0
+  size: 401976
+  timestamp: 1797161888460
+- conda: https://conda.anaconda.org/conda-forge/linux-64/libroboplan-rrt-0.8.0-h048a5a8_3.conda
+  sha256: 871331b09baa79b187a7f60e0c82534cacfe7853de9dce5ee29e2bfaaf96d9c9
+  md5: 8588a12e71f0986b51f9a8707d7f06f3
+  depends:
+  - libstdcxx >=15
+  - libgcc >=15
+  - __glibc >=2.17,<3.0.a0
+  - qhull >=2020.2,<2020.3.0a0
+  - libcoal >=3.0.4,<3.0.5.0a0
+  - libpinocchio >=4.1.0,<4.1.1.0a0
+  - eigen-abi >=5.0.1.80,<5.0.1.81.0a0
+  - libroboplan-core >=0.8.0,<0.8.1.0a0
+  license: MIT
+  license_family: MIT
+  purls: []
+  run_exports:
+    weak:
+    - libroboplan-rrt >=0.8.0,<0.8.1.0a0
+  size: 105454
+  timestamp: 1797161888460
+- conda: https://conda.anaconda.org/conda-forge/linux-64/libroboplan-simple-ik-0.8.0-h048a5a8_3.conda
+  sha256: 3c2a58f60eb2279fa1ee968621d76a4bc62cba946d9a395f1a2f46f6414ea261
+  md5: 99605633fb6097eae904a0dd1153520a
+  depends:
+  - libstdcxx >=15
+  - libgcc >=15
+  - __glibc >=2.17,<3.0.a0
+  - libpinocchio >=4.1.0,<4.1.1.0a0
+  - eigen-abi >=5.0.1.80,<5.0.1.81.0a0
+  - libcoal >=3.0.4,<3.0.5.0a0
+  - libroboplan-core >=0.8.0,<0.8.1.0a0
+  - qhull >=2020.2,<2020.3.0a0
+  license: MIT
+  license_family: MIT
+  purls: []
+  run_exports:
+    weak:
+    - libroboplan-simple-ik >=0.8.0,<0.8.1.0a0
+  size: 145132
+  timestamp: 1797161888460
+- conda: https://conda.anaconda.org/conda-forge/linux-64/libroboplan-toppra-0.8.0-h048a5a8_3.conda
+  sha256: baca432807e3b38330f860b22803de29a575a0bca4aea6dd746f30e1b577352d
+  md5: 240aaa3c0880f6e453169b6352d189ca
+  depends:
+  - libstdcxx >=15
+  - libgcc >=15
+  - __glibc >=2.17,<3.0.a0
+  - libcoal >=3.0.4,<3.0.5.0a0
+  - libroboplan-core >=0.8.0,<0.8.1.0a0
+  - qhull >=2020.2,<2020.3.0a0
+  - eigen-abi >=5.0.1.80,<5.0.1.81.0a0
+  - libtoppra >=0.6.11,<0.6.12.0a0
+  license: MIT
+  license_family: MIT
+  purls: []
+  run_exports:
+    weak:
+    - libroboplan-toppra >=0.8.0,<0.8.1.0a0
+  size: 91807
+  timestamp: 1797161888460
 - conda: https://conda.anaconda.org/conda-forge/linux-64/librsvg-2.62.4-ha427ee3_0.conda
   sha256: b8036adad17ceddcef416790131492fd236d34c64a0b2754934903087fa84279
   md5: f9bda2728debbde4c641bd1af103c623
@@ -6202,6 +6363,23 @@ packages:
     - libtiff >=4.7.2,<4.8.0a0
   size: 459656
   timestamp: 1794045728051
+- conda: https://conda.anaconda.org/conda-forge/linux-64/libtoppra-0.6.11-h079ac28_0.conda
+  sha256: c1a22653d598473dfa26a0b538f824f4bad43a1b8ba61f43e706eaabe384a39b
+  md5: 12d77420509e5cca48aacd175d00e326
+  depends:
+  - eigen-abi-devel
+  - libstdcxx >=15
+  - libgcc >=15
+  - __glibc >=2.17,<3.0.a0
+  - eigen-abi >=5.0.1.80,<5.0.1.81.0a0
+  license: MIT
+  license_family: MIT
+  purls: []
+  run_exports:
+    weak:
+    - libtoppra >=0.6.11,<0.6.12.0a0
+  size: 129183
+  timestamp: 1793883382208
 - conda: https://conda.anaconda.org/conda-forge/linux-64/libudev1-262.2-h26e0ef7_2.conda
   sha256: 51c67099da7e0845b30b172c786f1f0ed8694f2998c3a0e06aaced3d4947aea7
   md5: c76d5e63828fbc3961889b8a8f3868c9
@@ -7873,6 +8051,212 @@ packages:
     - rhash >=1.4.6,<2.0a0
   size: 194994
   timestamp: 1786731436520
+- conda: https://conda.anaconda.org/conda-forge/linux-64/roboplan-cartesian-planning-python-0.8.0-np2py312h5500e63_3.conda
+  sha256: 4783cff7df516180f2ac234b3b4c4d51936ce597aa6b9a51c96476ec58854b29
+  md5: 4670840b157e6599b498b10917c35d97
+  depends:
+  - python
+  - roboplan-common ==0.8.0
+  - roboplan-core-python ==0.8.0
+  - roboplan-example-models-python ==0.8.0
+  - roboplan-oink-python ==0.8.0
+  - roboplan-toppra-python ==0.8.0
+  - __glibc >=2.17,<3.0.a0
+  - libstdcxx >=15
+  - libgcc >=15
+  - python_abi 3.12.* *_cp312
+  - libroboplan-cartesian-planning >=0.8.0,<0.8.1.0a0
+  - nanobind-abi ==22
+  - libroboplan-oink >=0.8.0,<0.8.1.0a0
+  license: MIT
+  license_family: MIT
+  purls: []
+  run_exports:
+    weak:
+    - roboplan-cartesian-planning-python >=0.8.0,<0.8.1.0a0
+    - nanobind-abi >=22,<23.0a0
+  size: 119114
+  timestamp: 1797161888460
+- conda: https://conda.anaconda.org/conda-forge/linux-64/roboplan-common-0.8.0-np2py312h5500e63_3.conda
+  sha256: a94a87c95d2bbebdf0c3dfb076bc9a9fee955e1095d3dff09795f1aca5109342
+  md5: 3c2a988461b0bff45ca41ffe25f72847
+  depends:
+  - python
+  - python_abi 3.12.* *_cp312
+  license: MIT
+  license_family: MIT
+  purls: []
+  run_exports:
+    weak:
+    - roboplan-common >=0.8.0,<0.8.1.0a0
+  size: 31691
+  timestamp: 1797161888460
+- conda: https://conda.anaconda.org/conda-forge/linux-64/roboplan-core-python-0.8.0-np2py312hbfe1cb0_2.conda
+  sha256: 83c54984244d0694b11bb68d0b8307bf4f2a56d45d36e06dda7923c5bd6d54fc
+  md5: 77dca9ae9bf7a6eed3b149ee5d35240c
+  depends:
+  - python
+  - roboplan-common ==0.8.0
+  - numpy
+  - pinocchio-python
+  - roboplan-example-models-python ==0.8.0
+  - __glibc >=2.17,<3.0.a0
+  - libstdcxx >=15
+  - libgcc >=15
+  - python_abi 3.12.* *_cp312
+  - qhull >=2020.2,<2020.3.0a0
+  - octomap >=1.10.1,<1.11.0a0
+  - nanobind-abi ==22
+  - libcoal >=3.0.4,<3.0.5.0a0
+  - libroboplan-core >=0.8.0,<0.8.1.0a0
+  license: MIT
+  license_family: MIT
+  purls: []
+  run_exports:
+    weak:
+    - roboplan-core-python >=0.8.0,<0.8.1.0a0
+    - nanobind-abi >=22,<23.0a0
+  size: 272285
+  timestamp: 1795363668671
+- conda: https://conda.anaconda.org/conda-forge/linux-64/roboplan-example-models-python-0.8.0-np2py312h5500e63_3.conda
+  sha256: ffb6fa5c8fbe1a618670f5e5cc99fd26430afab6c63f8e4c82ed704082eb6e36
+  md5: 9e51ff6f2bc0f7930ed10a8e64e168ec
+  depends:
+  - python
+  - roboplan-common ==0.8.0
+  - numpy
+  - pinocchio-python
+  - __glibc >=2.17,<3.0.a0
+  - libstdcxx >=15
+  - libgcc >=15
+  - libroboplan-example-models >=0.8.0,<0.8.1.0a0
+  - nanobind-abi ==22
+  - python_abi 3.12.* *_cp312
+  license: MIT
+  license_family: MIT
+  purls: []
+  run_exports:
+    weak:
+    - roboplan-example-models-python >=0.8.0,<0.8.1.0a0
+    - nanobind-abi >=22,<23.0a0
+  size: 73110
+  timestamp: 1797161888460
+- conda: https://conda.anaconda.org/conda-forge/linux-64/roboplan-oink-python-0.8.0-np2py312h5500e63_3.conda
+  sha256: 749bdca8852e098694d8f47ea92328be4e41373b72f7dce13e56b5b5238800f5
+  md5: a0245f526daa9ea3f15d439b79ebf2f0
+  depends:
+  - python
+  - roboplan-common ==0.8.0
+  - roboplan-core-python ==0.8.0
+  - roboplan-example-models-python ==0.8.0
+  - libstdcxx >=15
+  - libgcc >=15
+  - __glibc >=2.17,<3.0.a0
+  - libroboplan-oink >=0.8.0,<0.8.1.0a0
+  - nanobind-abi ==22
+  - qhull >=2020.2,<2020.3.0a0
+  - python_abi 3.12.* *_cp312
+  license: MIT
+  license_family: MIT
+  purls: []
+  run_exports:
+    weak:
+    - roboplan-oink-python >=0.8.0,<0.8.1.0a0
+    - nanobind-abi >=22,<23.0a0
+  size: 159636
+  timestamp: 1797161888460
+- conda: https://conda.anaconda.org/conda-forge/linux-64/roboplan-python-0.8.0-hfc2019e_3.conda
+  sha256: b8b3b72a1f4595b4b7f53051b9be151f07a88aa0f105068f2ba9de4f2f66ef69
+  md5: 3476aee77296be70e348072d22742946
+  depends:
+  - python
+  - roboplan-common ==0.8.0
+  - roboplan-core-python ==0.8.0
+  - roboplan-example-models-python ==0.8.0
+  - roboplan-oink-python ==0.8.0
+  - roboplan-rrt-python ==0.8.0
+  - roboplan-simple-ik-python ==0.8.0
+  - roboplan-toppra-python ==0.8.0
+  - roboplan-cartesian-planning-python ==0.8.0
+  license: MIT
+  license_family: MIT
+  purls: []
+  run_exports: {}
+  size: 7603
+  timestamp: 1797161888460
+- conda: https://conda.anaconda.org/conda-forge/linux-64/roboplan-rrt-python-0.8.0-np2py312h5500e63_3.conda
+  sha256: ba905ebf655918dba362c2d3238fef12bffef24bb07dbefc9404d97a7ba85726
+  md5: d52d413aa1547a549b6c4e5e3ecb99e0
+  depends:
+  - python
+  - roboplan-common ==0.8.0
+  - roboplan-core-python ==0.8.0
+  - roboplan-example-models-python ==0.8.0
+  - __glibc >=2.17,<3.0.a0
+  - libstdcxx >=15
+  - libgcc >=15
+  - nanobind-abi ==22
+  - python_abi 3.12.* *_cp312
+  - libroboplan-rrt >=0.8.0,<0.8.1.0a0
+  - qhull >=2020.2,<2020.3.0a0
+  - libpinocchio >=4.1.0,<4.1.1.0a0
+  license: MIT
+  license_family: MIT
+  purls: []
+  run_exports:
+    weak:
+    - roboplan-rrt-python >=0.8.0,<0.8.1.0a0
+    - nanobind-abi >=22,<23.0a0
+  size: 124398
+  timestamp: 1797161888460
+- conda: https://conda.anaconda.org/conda-forge/linux-64/roboplan-simple-ik-python-0.8.0-np2py312h5500e63_3.conda
+  sha256: 75f54797498e6d95e5da006df7d6fd7d7d322e3f253fea29dc89d41be95023c9
+  md5: 19c5a657ec6bf5442b50c6c34becc61a
+  depends:
+  - python
+  - roboplan-common ==0.8.0
+  - roboplan-core-python ==0.8.0
+  - roboplan-example-models-python ==0.8.0
+  - libstdcxx >=15
+  - libgcc >=15
+  - __glibc >=2.17,<3.0.a0
+  - nanobind-abi ==22
+  - libroboplan-simple-ik >=0.8.0,<0.8.1.0a0
+  - qhull >=2020.2,<2020.3.0a0
+  - python_abi 3.12.* *_cp312
+  license: MIT
+  license_family: MIT
+  purls: []
+  run_exports:
+    weak:
+    - roboplan-simple-ik-python >=0.8.0,<0.8.1.0a0
+    - nanobind-abi >=22,<23.0a0
+  size: 103471
+  timestamp: 1797161888460
+- conda: https://conda.anaconda.org/conda-forge/linux-64/roboplan-toppra-python-0.8.0-np2py312h5500e63_3.conda
+  sha256: 335c317392732c825ed1bcf58aada82a8a68d656d4f092f40e358437b2262d70
+  md5: 873b6c6acf626bde8094cf49c628ef29
+  depends:
+  - python
+  - roboplan-common ==0.8.0
+  - roboplan-core-python ==0.8.0
+  - roboplan-example-models-python ==0.8.0
+  - libstdcxx >=15
+  - libgcc >=15
+  - __glibc >=2.17,<3.0.a0
+  - libroboplan-toppra >=0.8.0,<0.8.1.0a0
+  - nanobind-abi ==22
+  - qhull >=2020.2,<2020.3.0a0
+  - python_abi 3.12.* *_cp312
+  license: MIT
+  license_family: MIT
+  purls: []
+  run_exports:
+    weak:
+    - roboplan-toppra-python >=0.8.0,<0.8.1.0a0
+    - nanobind-abi >=22,<23.0a0
+  size: 115091
+  timestamp: 1797161888460
 - conda: https://conda.anaconda.org/conda-forge/linux-64/ruby-4.0.10-h462e025_1.conda
   sha256: 2d19fbf241c9be1d17ad187efb6f00170cb676b148cbcafc06b3fe5087c0320e
   md5: c039852d94a44dd23cabc8861cbffdb9
@@ -9987,6 +10371,19 @@ packages:
   run_exports: {}
   size: 15851
   timestamp: 1749895533014
+- conda: https://conda.anaconda.org/conda-forge/noarch/nanobind-abi-22-hc364b38_1.conda
+  sha256: a2304ee5fb33182b06b549e12d6f02587d74f3396118bcd15aead8193faee880
+  md5: 73ee4747d5f78aa6ad8a01a08798514c
+  constrains:
+  - nanobind >=2.4
+  license: BSD-3-Clause
+  license_family: BSD
+  purls: []
+  run_exports:
+    weak:
+    - nanobind-abi ==22
+  size: 18004
+  timestamp: 1789769186484
 - conda: https://conda.anaconda.org/conda-forge/noarch/opencl-headers-2025.06.13-hcee39b2_1.conda
   sha256: a07d9a370e30456ab09d2087cbb6d0b73fd5a8c3f01cca3db601d28577a7221b
   md5: e1d259bf4a0a2c4da03830b85ce66fb9
@@ -10593,6 +10990,13 @@ packages:
   - ros2-generate-parameter-library ==0.7.7
   size: 2093
   timestamp: 1791437016957
+- conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-geometry-msgs-5.3.8-hb0f4dca_25.conda
+  sha256: 0998514abd82dcc4195f2985463932d200b43b1fba62a33538cdf3750d218952
+  md5: 1e71c143c0d2b7312e40afb6a1a7b195
+  depends:
+  - ros2-geometry-msgs ==5.3.8
+  size: 2040
+  timestamp: 1791433831360
 - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-hardware-interface-4.49.0-hb0f4dca_25.conda
   sha256: 0a9e12bd6ed5bbf0c01902fdacc84bae519c2e8a6c731169b517ee625ffe433f
   md5: a8efe025a58a4badccc939fd6278ba9c
@@ -10719,6 +11123,13 @@ packages:
   - ros2-rclcpp-lifecycle ==28.1.22
   size: 2062
   timestamp: 1791435294809
+- conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-rclpy-7.1.12-hb0f4dca_25.conda
+  sha256: 0ebb5efce7fa7a21af27dd7c7a506947714d8fc4cdba8242122c0152401fe642
+  md5: a739593ec49447ea204b667a5bfa38f5
+  depends:
+  - ros2-rclpy ==7.1.12
+  size: 2003
+  timestamp: 1791433293759
 - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-realtime-tools-3.13.0-hb0f4dca_25.conda
   sha256: 697764db51b2976a95dd7175b7fb7eddf216bb128298509788ca6c48725831f5
   md5: cfae1478442195602bc896130a8b81c6
@@ -10754,6 +11165,20 @@ packages:
   - ros2-ros2controlcli ==4.49.0
   size: 2049
   timestamp: 1791443381024
+- conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-rosidl-default-generators-1.6.1-hb0f4dca_25.conda
+  sha256: 9f1c7b635304749eae1a45e602d1e032638d4da08dd21047422e1fbfdc7b5305
+  md5: 4b55f61a19d78f6420cc1bef289f1c02
+  depends:
+  - ros2-rosidl-default-generators ==1.6.1
+  size: 2085
+  timestamp: 1791432152141
+- conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-rosidl-default-runtime-1.6.1-hb0f4dca_25.conda
+  sha256: fad51ef4afc1c5a4d75ed0d8ad480026ebb0ce3e3e5eccae562494d65d259c64
+  md5: a57d5bcc099402f22c5f7e96f1be5601
+  depends:
+  - ros2-rosidl-default-runtime ==1.6.1
+  size: 2069
+  timestamp: 1791432152018
 - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-rviz2-14.1.24-hb0f4dca_25.conda
   sha256: fa1bf889eb281f2e7193a2ab2ede93ab653cd53109f05089cc752fec9a2be29c
   md5: 792584489c1cfd9260e1d6b4bd27f725
@@ -10761,6 +11186,27 @@ packages:
   - ros2-rviz2 ==14.1.24
   size: 2009
   timestamp: 1791441581881
+- conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-sensor-msgs-5.3.8-hb0f4dca_25.conda
+  sha256: d26433058edb7e8cab9c4557a7cdfc9e13ff1df247bcd6af812160c239a6b254
+  md5: eca15a650208f5af0d8b73243bb0a6e3
+  depends:
+  - ros2-sensor-msgs ==5.3.8
+  size: 2024
+  timestamp: 1791434458880
+- conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-std-msgs-5.3.8-hb0f4dca_25.conda
+  sha256: 243910d9dbf7343d6ca048c974b6f91b89d48bd7991e0ac5436d17f5f7853735
+  md5: bf7f66bbc600707b2bb165312f6c8b63
+  depends:
+  - ros2-std-msgs ==5.3.8
+  size: 2012
+  timestamp: 1791433611635
+- conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-std-srvs-5.3.8-hb0f4dca_25.conda
+  sha256: 23ace796d4dab5d943aaa03dfc2026019c788b82e6f3d601ead886986f451213
+  md5: f476cad8dd4903e6aa1f7a4d539c9f1a
+  depends:
+  - ros2-std-srvs ==5.3.8
+  size: 2012
+  timestamp: 1791432916235
 - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-tf2-ros-0.36.23-hb0f4dca_25.conda
   sha256: b25e74adf937262058d96ab6f61c1107d0a2ed6b0590d032131d7093e803b475
   md5: bf17e8fe2ffefaad6f25069a0be12d7d

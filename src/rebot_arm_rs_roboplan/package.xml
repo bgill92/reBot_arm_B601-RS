@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/schema/package_format3.xsd"?>
+<package format="3">
+  <name>rebot_arm_rs_roboplan</name>
+  <version>0.1.0</version>
+  <description>Experimental roboplan (Pinocchio) motion planning for the reBot B601-RS. Mock spike alongside MoveIt; see README "Planning with roboplan".</description>
+  <maintainer email="5256190+bgill92@users.noreply.github.com">Bilal Gill</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>rosidl_default_generators</buildtool_depend>
+  <exec_depend>rosidl_default_runtime</exec_depend>
+  <member_of_group>rosidl_interface_packages</member_of_group>
+
+  <!-- Not declared, because pixi's [dev] would then try to resolve them from conda:
+       rebot_arm_rs_moveit (URDF/SRDF source; local src/ package), rebot_arm_rs_description
+       (pixi-built). Both are present at runtime via the pixi environment. -->
+  <exec_depend>control_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>trajectory_msgs</exec_depend>
+  <exec_depend>xacro</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
