@@ -1,4 +1,4 @@
-# TOPP-RA / roboplan joint limits for the reBot B601-RS (experimental).
+# TOPP-RA / roboplan joint limits for the reBot B601-RS.
 #
 # CONSERVATIVE PLACEHOLDERS — these values exist nowhere else in this repo and are
 # NOT derived from the RS-06/RS-00 manuals. They are floored by the impedance

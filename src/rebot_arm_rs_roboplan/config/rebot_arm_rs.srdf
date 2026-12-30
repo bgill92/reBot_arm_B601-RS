@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!-- MoveIt semantics for urdf/rebot_arm_rs_gripper.urdf.xacro (xiayip arm + official gripper + gripper_tcp). -->
+<!-- Robot semantics for urdf/rebot_arm_rs_gripper.urdf.xacro (xiayip arm + official gripper + gripper_tcp). -->
 <robot name="rebot_arm_rs_with_official_parallel_gripper">
   <group name="arm">
     <chain base_link="base_link" tip_link="gripper_tcp"/>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Experimental roboplan planner for the reBot B601-RS (mock spike, see README).
+"""RoboPlan planner node for the reBot B601-RS.
 
 Plans collision-free trajectories with roboplan (Pinocchio) and executes them
 through the existing ros2_control stack:
@@ -14,11 +14,6 @@ Interface:
 - action  plan_and_execute : joint_positions (6) or target_pose (gripper_tcp in
   base_link frame); plans, collision-checks the whole trajectory, executes.
 - service gripper (SetBool): data=true closes, false opens the gripper.
-
-Deviations from ROBOPLAN_INTEGRATION_PLAN.md (user-approved): no
-velocity_scaling_joint_trajectory exists in this stack, and joint7 rides its own
-ParallelGripperCommand controller, so joint7 is NOT part of the executed arm
-trajectory.
 """
 
 import tempfile
@@ -46,7 +41,7 @@ import roboplan.toppra as toppra
 
 from rebot_arm_rs_roboplan.action import PlanAndExecute
 
-_MOVEIT_SHARE = get_package_share_directory("rebot_arm_rs_moveit")
+_ROBOPLAN_SHARE = get_package_share_directory("rebot_arm_rs_roboplan")
 
 
 class PlanningError(RuntimeError):
@@ -78,10 +73,10 @@ class RoboplanPlanner(Node):
     def __init__(self):
         super().__init__("roboplan_planner")
         self.declare_parameter("urdf", "")  # processed URDF text; launch runs xacro
-        self.declare_parameter("srdf", str(Path(_MOVEIT_SHARE) / "config" / "rebot_arm_rs.srdf"))
+        self.declare_parameter("srdf", str(Path(_ROBOPLAN_SHARE) / "config" / "rebot_arm_rs.srdf"))
         self.declare_parameter(
             "joint_limits",
-            str(Path(get_package_share_directory("rebot_arm_rs_roboplan")) / "config" / "roboplan_joint_limits.yaml"),
+            str(Path(_ROBOPLAN_SHARE) / "config" / "roboplan_joint_limits.yaml"),
         )
         self.declare_parameter("group", "arm")
         self.declare_parameter("tip_frame", "gripper_tcp")

@@ -1,4 +1,4 @@
-"""roboplan planner demo on mock hardware (experimental; see README).
+"""RoboPlan planner + RViz for the reBot B601-RS (mock hardware by default).
 
 mock:=true (default) also starts xiayip's bringup (mock hardware, trajectory
 controller active) via robot.launch.py.
@@ -18,10 +18,9 @@ from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
 HERE = Path(get_package_share_directory("rebot_arm_rs_roboplan"))
-MOVEIT_SHARE = Path(get_package_share_directory("rebot_arm_rs_moveit"))
-# Same model robot.launch.py / moveit.launch.py use; only the ros2_control tag differs.
-URDF_XACRO = MOVEIT_SHARE / "urdf" / "rebot_arm_rs_gripper.urdf.xacro"
-SRDF = MOVEIT_SHARE / "config" / "rebot_arm_rs.srdf"
+# Same model robot.launch.py uses; only the ros2_control tag differs.
+URDF_XACRO = HERE / "urdf" / "rebot_arm_rs_gripper.urdf.xacro"
+SRDF = HERE / "config" / "rebot_arm_rs.srdf"
 
 
 def generate_launch_description():
@@ -32,7 +31,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument("mock", default_value="true"),
         IncludeLaunchDescription(
-            str(MOVEIT_SHARE / "launch" / "robot.launch.py"),
+            str(HERE / "launch" / "robot.launch.py"),
             launch_arguments={"use_mock_hardware": "true", "activate_trajectory_controller": "true"}.items(),
             condition=IfCondition(LaunchConfiguration("mock")),
         ),

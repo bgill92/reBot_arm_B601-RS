@@ -1,6 +1,3 @@
-[submodule "external_packages/reBotArmController_ROS2"]
-	path = external_packages/reBotArmController_ROS2
-	url = https://github.com/Seeed-Projects/reBotArmController_ROS2.git
 [submodule "external_packages/rebot_arm_rs_ros2"]
 	path = external_packages/rebot_arm_rs_ros2
 	url = https://github.com/xiayip/rebot_arm_rs_ros2.git
