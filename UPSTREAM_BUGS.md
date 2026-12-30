@@ -44,12 +44,13 @@ repo are listed so they can be removed once a fix lands.
 
 - [ ] **xiayip/rebot_arm_rs_ros2** `rebot_arm_rs.ros2_control.xacro`: the official gripper's
   motor endpoints are hard-coded (`closed_position` 0.0, `open_position` 5.0 rad). They depend on
-  where each unit's motor 7 was zeroed. On this arm they are 2.18 / 8.54 rad, so "close" drove the
-  motor 2.2 rad past its closed stop and it stalled into a CAN device fault.
+  where each unit's motor 7 was zeroed. Originally on this arm they were 2.18 / 8.54 rad, so "close"
+  drove the motor 2.2 rad past its closed stop and it stalled into a CAN device fault.
   - Fix: make the endpoints xacro arguments, and document how to measure them (param `0x7019`
     with the fingers moved by hand).
-  - Workaround: `src/rebot_arm_rs_roboplan/urdf/rebot_arm_rs_gripper.urdf.xacro` redefines the
-    `rebot_arm_rs_official_gripper_interfaces` macro with this unit's endpoints.
+  - Workaround: re-zeroed motor 7 at fully closed so upstream's 0.0 / 5.0 rad defaults apply (the
+    earlier `rebot_arm_rs_official_gripper_interfaces` macro override in
+    `src/rebot_arm_rs_roboplan/urdf/rebot_arm_rs_gripper.urdf.xacro` has been removed).
 
 - [ ] **xiayip/rebot_arm_rs_ros2** `rebot_robstride_protocol` (`RebotGripperProtocol`): the gripper
   has no grip-force or torque limit. It exports only `position` and `velocity` command interfaces,

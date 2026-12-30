@@ -49,8 +49,8 @@ Rules:
 Only `src/rebot_arm_rs_roboplan/`:
 
 - `urdf/rebot_arm_rs_gripper.urdf.xacro`: the single robot model (xiayip's arm + flange +
-  official gripper + `gripper_tcp`). Overrides upstream's gripper endpoints with this unit's
-  calibration.
+  official gripper + `gripper_tcp`). Uses upstream's gripper endpoints (0.0 closed / 5.0 open rad)
+  now that motor 7 is zeroed at fully closed.
 - `config/`: SRDF (groups `arm`, tip `gripper_tcp`, and `gripper`), TOPP-RA joint limits, RViz
   config. The SRDF robot name must match the URDF's.
 - `launch/robot.launch.py`: xiayip's bringup with our model, plus the gripper controller.

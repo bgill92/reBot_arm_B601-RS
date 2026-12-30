@@ -259,16 +259,16 @@ lower, the arm may settle about 0.01 rad, a few millimetres at the gripper.)
 
 `gripper_command_joint` is normalized (0 = open, 1 = closed); the driver maps it linearly onto motor
 7's position between two endpoints. Those endpoints depend on where motor 7 was zeroed, so they are
-per-unit. Upstream hard-codes closed 0.0 / open 5.0 rad. On this arm the fingers measure
-**closed 2.18 rad, open 8.54 rad**, so the upstream values drove "close" 2.2 rad past the closed
-stop and the motor stalled into `gripper_command_joint reported a CAN device fault`.
+per-unit. Upstream hard-codes **closed 0.0 / open 5.0 rad** (~80 % of full physical open travel).
+Originally this unit measured closed 2.18 / open 8.54 rad, so upstream's defaults drove "close"
+2.2 rad past the closed stop into `gripper_command_joint reported a CAN device fault`.
 
-This repo's model, `src/rebot_arm_rs_roboplan/urdf/rebot_arm_rs_gripper.urdf.xacro`, redefines
-upstream's `rebot_arm_rs_official_gripper_interfaces` macro with this unit's endpoints:
-`gripper_closed_position` 2.2 and `gripper_open_position` 8.4 (the `xacro:arg`s at the top; small
-margins keep commands off the stops).
+Motor 7 has since been re-zeroed at fully closed (`0.0 rad`), so
+`src/rebot_arm_rs_roboplan/urdf/rebot_arm_rs_gripper.urdf.xacro` uses upstream's
+`rebot_arm_rs_official_gripper_interfaces` macro directly (0.0 closed / 5.0 open rad) without an
+override.
 
-**Measuring the endpoints** (after re-zeroing motor 7, or on a different gripper):
+**Measuring the endpoints** (to verify zeroing, or on a different gripper):
 
 1. Stop `real` (it owns `can0`); the 48 V stays on. Motor 7 stays disabled throughout.
 2. Move the fingers to fully closed by hand, then read motor 7's position (param `0x7019`, read-only):
@@ -276,8 +276,10 @@ margins keep commands off the stops).
    pixi run python -c 'from motorbridge import Controller; c = Controller("can0"); m = c.add_robstride_motor(7, 0xFD, "rs-00"); print(m.robstride_get_param_f32(0x7019, timeout_ms=300))'
    ```
 3. Move them to fully open by hand and read it again.
-4. Set the two `xacro:arg` defaults slightly inside those readings, `pixi run build`, and test with
-   a small gripper command first (e.g. 0.1 away from the current value).
+4. Confirm closed is ≈ 0.0 rad and open is ≥ 5.0 rad before using upstream's 0.0 / 5.0 defaults (or
+   re-zero motor 7 at fully closed / override `rebot_arm_rs_official_gripper_interfaces` in
+   `src/rebot_arm_rs_roboplan/urdf/rebot_arm_rs_gripper.urdf.xacro` with margins inside your readings).
+   Always test with a small gripper command first (e.g. 0.1 away from the current value).
 
 **Recovering from a gripper fault:** stop `real`, cycle the 48 V, check `pixi run scan` lists motor
 7, and move the fingers by hand to check nothing is damaged before powering the gripper again.
@@ -294,20 +296,6 @@ margins keep commands off the stops).
 
 ## TODO
 
-- [ ] **Re-zero motor 7 (gripper) at fully closed**, so closed reads 0.0 rad as upstream assumes.
-  Setting a RobStride mechanical zero writes motor flash: do it with the fingers closed by hand
-  and the motor disabled (e.g. from MotorBridge Studio via `pixi run gateway`). Then update
-  everything that depends on motor 7's zero:
-  - [ ] Re-measure both endpoints ([Gripper calibration](#gripper-calibration)); expect closed
-    ≈ 0.0 and open ≈ 6.36 rad.
-  - [ ] Update the `gripper_closed_position` / `gripper_open_position` defaults in
-    `src/rebot_arm_rs_roboplan/urdf/rebot_arm_rs_gripper.urdf.xacro`. If they match upstream (0.0 /
-    5.0, i.e. upstream's open is acceptable at ~80 % of the travel), delete the macro override
-    there and use upstream's.
-  - [ ] Update the measured values in the [Gripper calibration](#gripper-calibration) section.
-  - [ ] Update the gripper endpoint entry in `UPSTREAM_BUGS.md` (the upstream issue, endpoints as
-    xacro args, still stands; only the workaround changes).
-  - [ ] Test on hardware: small command first, then full open/close from the CLI and from the Viser UI.
 - [ ] **Force-limited grasp.** Commanding the gripper fully closed on an object squeezes at the
   motor's full torque, and keeps squeezing after the controller reports a stall (see
   `UPSTREAM_BUGS.md`: no gripper torque limit; stall keeps the target). Client-side stopgap until
@@ -341,8 +329,6 @@ margins keep commands off the stops).
   - **Trade-offs:** position-only trajectory commands (no velocity feedforward in MIT mode),
     no `zephyr_controllers` impedance/damping stack, nominal KDL gravity comp until fitted, and
     motor-radian gripper (`0.0` closed → `~5.41 rad` open) with no driver-side offset.
-  - [ ] Prerequisite: finish **Re-zero motor 7 at fully closed** above (driver enforces URDF
-    bounds in motor radians).
   - [ ] Add the submodules under `external_packages/` + `kdl_gravity_compensation_controller` and
     wire them into the build as a side-by-side `ros2_control` backend.
   - [ ] Add a PickNik `<ros2_control>` URDF block, 100 Hz `controllers.yaml` (`JTC` +

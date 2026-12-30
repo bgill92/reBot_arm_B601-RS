@@ -12,46 +12,6 @@
   <xacro:include filename="$(find rebot_arm_rs_description)/urdf/rebot_arm_rs/rebot_arm_rs_official_parallel_gripper_macro.urdf.xacro"/>
   <xacro:include filename="$(find rebot_arm_rs_description)/urdf/rebot_arm_rs/rebot_arm_rs.ros2_control.xacro"/>
 
-  <!-- Motor 7 endpoints (rad) for THIS gripper, read from param 0x7019 with the fingers moved by
-       hand: closed 2.18, open 8.54. Upstream hard-codes closed 0.0 / open 5.0, which drove this
-       unit 2.2 rad past its closed stop into a stall fault. Small margins keep commands off the
-       stops. Re-measure after re-zeroing motor 7. -->
-  <xacro:arg name="gripper_closed_position" default="2.2"/>
-  <xacro:arg name="gripper_open_position" default="8.4"/>
-
-  <!-- Redefines upstream's macro (same name, defined later, so this one is used) to take the
-       endpoints above. Otherwise identical to rebot_arm_rs.ros2_control.xacro at the pinned commit. -->
-  <xacro:macro name="rebot_arm_rs_official_gripper_interfaces" params="name">
-    <joint name="${name}">
-      <param name="protocol_plugin">rebot_robstride_protocol/RebotGripperProtocol</param>
-      <param name="protocol_instance">official_gripper_robstride</param>
-      <param name="motor_id">0x07</param>
-      <param name="model">rs-00</param>
-      <param name="direction">1.0</param>
-      <param name="offset">0.0</param>
-      <param name="mit_kp">50.0</param>
-      <param name="mit_kd">4.0</param>
-      <param name="open_position">$(arg gripper_open_position)</param>
-      <param name="closed_position">$(arg gripper_closed_position)</param>
-      <param name="default_velocity">0.25</param>
-      <param name="min_position">0.0</param>
-      <param name="max_position">1.0</param>
-      <command_interface name="position">
-        <param name="min">0.0</param>
-        <param name="max">1.0</param>
-      </command_interface>
-      <command_interface name="velocity">
-        <param name="min">0.0</param>
-        <param name="max">1.0</param>
-        <param name="initial_value">0.25</param>
-      </command_interface>
-      <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
-      <state_interface name="velocity"><param name="initial_value">0.0</param></state_interface>
-      <state_interface name="effort"><param name="initial_value">0.0</param></state_interface>
-      <state_interface name="temperature"><param name="initial_value">0.0</param></state_interface>
-    </joint>
-  </xacro:macro>
-
   <xacro:rebot_arm_rs/>
   <xacro:rebot_arm_rs_stock_flange parent="link6"/>
   <xacro:rebot_arm_rs_official_parallel_gripper parent="rebot_arm_rs_stock_flange_link"/>
