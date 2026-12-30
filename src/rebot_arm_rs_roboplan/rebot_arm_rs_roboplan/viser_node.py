@@ -43,7 +43,6 @@ import roboplan.simple_ik as simple_ik
 import roboplan.toppra as toppra
 from roboplan.visualization import se3_to_viser_wxyz, visualizeJointTrajectory
 
-_MOVEIT_SHARE = get_package_share_directory("rebot_arm_rs_moveit")
 _ROBOPLAN_SHARE = get_package_share_directory("rebot_arm_rs_roboplan")
 
 _PLANNER_JOINT = "Joint (RRT-Connect + TOPP-RA)"
@@ -71,7 +70,7 @@ class RoboplanViserNode(Node):
         super().__init__("roboplan_viser")
 
         self.declare_parameter("urdf", "")
-        self.declare_parameter("srdf", str(Path(_MOVEIT_SHARE) / "config" / "rebot_arm_rs.srdf"))
+        self.declare_parameter("srdf", str(Path(_ROBOPLAN_SHARE) / "config" / "rebot_arm_rs.srdf"))
         self.declare_parameter(
             "joint_limits",
             str(Path(_ROBOPLAN_SHARE) / "config" / "roboplan_joint_limits.yaml"),

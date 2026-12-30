@@ -39,7 +39,7 @@ repo are listed so they can be removed once a fix lands.
   gripper, such as one that adds a TCP frame or is passed by absolute path, enables motor 7 but
   leaves it with no controller.
   - Fix: a `with_official_gripper` launch argument (or detect the gripper joint in the URDF).
-  - Workaround: `src/rebot_arm_rs_moveit/launch/robot.launch.py` spawns
+  - Workaround: `src/rebot_arm_rs_roboplan/launch/robot.launch.py` spawns
     `rebot_arm_rs_gripper_controller` itself.
 
 - [ ] **xiayip/rebot_arm_rs_ros2** `rebot_arm_rs.ros2_control.xacro`: the official gripper's
@@ -48,7 +48,7 @@ repo are listed so they can be removed once a fix lands.
   motor 2.2 rad past its closed stop and it stalled into a CAN device fault.
   - Fix: make the endpoints xacro arguments, and document how to measure them (param `0x7019`
     with the fingers moved by hand).
-  - Workaround: `src/rebot_arm_rs_moveit/urdf/rebot_arm_rs_gripper.urdf.xacro` redefines the
+  - Workaround: `src/rebot_arm_rs_roboplan/urdf/rebot_arm_rs_gripper.urdf.xacro` redefines the
     `rebot_arm_rs_official_gripper_interfaces` macro with this unit's endpoints.
 
 - [ ] **xiayip/rebot_arm_rs_ros2** `rebot_robstride_protocol` (`RebotGripperProtocol`): the gripper

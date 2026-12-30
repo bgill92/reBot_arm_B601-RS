@@ -1,8 +1,9 @@
 # AGENTS.md
 
 Seeed reBot Arm B601-RS (RobStride motors, gripper on motor 7, PCAN on `can0`) running xiayip's
-native C++ `ros2_control` stack with MoveIt + RViz. `README.md` has the tasks, the hardware test
-procedure and the gripper calibration; read it before touching hardware or launch files.
+native C++ `ros2_control` stack with RoboPlan (Pinocchio + Viser web UI / RViz). `README.md` has
+the tasks, the hardware test procedure and the gripper calibration; read it before touching
+hardware or launch files.
 
 ## Environment
 
@@ -10,9 +11,10 @@ ROS 2 Jazzy (RoboStack), colcon and the C/C++ toolchain come from the pixi envir
 `pixi.toml`. There is no system ROS install. Run everything inside it:
 
 ```bash
-pixi run build                                   # colcon: src/ + Seeed's rebotarm_moveit_config
+pixi run build                                   # colcon: src/
 pixi run mock                                    # mock hardware, no CAN
-pixi run moveit                                  # MoveIt + RViz on mock hardware
+pixi run roboplan-viser                          # RoboPlan + Viser web UI on mock hardware
+pixi run roboplan                                # RoboPlan action/service planner + RViz on mock
 pixi run bash -c "source install/setup.bash && ros2 ..."
 ```
 
@@ -25,9 +27,8 @@ Each dependency has exactly one source:
 | What | Source | Built by |
 |---|---|---|
 | xiayip arm stack (driver, description, bringup, protocol), `shared_can_hardware`, `zephyr_controllers` | submodules in `external_packages/` | pixi-build-ros, via `[dependencies]` → `external_packages/overrides/rebot_arm_rs_bringup` |
-| Seeed `rebotarm_moveit_config` (kinematics, joint limits, OMPL) | submodule `external_packages/reBotArmController_ROS2` | colcon (`--base-paths` in the `build` task); nothing else from that repo is built |
 | ROS deps of `src/` packages | their `package.xml` | installed by the `[dev]` table |
-| Tools (`colcon`, `ros2controlcli`, `motorbridge`) | `pixi.toml` | pixi |
+| Tools & Python packages (`colcon`, `ros2controlcli`, `roboplan-python`, `viser`, `motorbridge`, `pyorbbecsdk2`) | `pixi.toml` | pixi |
 
 Rules:
 
@@ -45,15 +46,20 @@ Rules:
 
 ## Code in this repo
 
-Only `src/rebot_arm_rs_moveit/`:
+Only `src/rebot_arm_rs_roboplan/`:
 
 - `urdf/rebot_arm_rs_gripper.urdf.xacro`: the single robot model (xiayip's arm + flange +
   official gripper + `gripper_tcp`). Overrides upstream's gripper endpoints with this unit's
   calibration.
-- `config/`: SRDF (groups `arm`, tip `gripper_tcp`, and `gripper`), MoveIt controller mapping,
-  RViz config. The SRDF robot name must match the URDF's.
+- `config/`: SRDF (groups `arm`, tip `gripper_tcp`, and `gripper`), TOPP-RA joint limits, RViz
+  config. The SRDF robot name must match the URDF's.
 - `launch/robot.launch.py`: xiayip's bringup with our model, plus the gripper controller.
-- `launch/moveit.launch.py`: MoveIt + RViz; starts `robot.launch.py` itself when `mock:=true`.
+- `launch/roboplan.launch.py`: RoboPlan planner node + RViz; starts `robot.launch.py` itself when
+  `mock:=true`.
+- `launch/roboplan_viser.launch.py`: interactive Viser web control UI (with optional Orbbec RGB
+  stream); starts `robot.launch.py` itself when `mock:=true`.
+- `action/PlanAndExecute.action` and `rebot_arm_rs_roboplan/` (`planner_node.py`, `viser_node.py`):
+  Pinocchio/RoboPlan motion planning and execution over `ros2_control`.
 
 ## Hardware safety
 

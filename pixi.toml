@@ -27,24 +27,19 @@ scan = "motorbridge-cli scan --vendor robstride --channel can0 --start-id 1 --en
 # For MotorBridge Studio. Holds the bus: stop it before scan.
 gateway = "motorbridge-gateway -- --bind 127.0.0.1:9002 --transport socketcan --channel can0"
 
-# Builds src/ and, from the Seeed submodule, only rebotarm_moveit_config (kinematics, joint
-# limits and OMPL configs). The arm stack itself is a pixi-build dependency below.
-build = "colcon build --symlink-install --base-paths src external_packages/reBotArmController_ROS2/src/rebotarm_moveit_config"
-# Robot model for mock/real: arm + official gripper + gripper_tcp (src/rebot_arm_rs_moveit/urdf).
-# Mock hardware, no RViz (use `moveit` to see it). Nothing touches CAN.
-mock = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_moveit robot.launch.py use_mock_hardware:=true activate_trajectory_controller:=true'", depends-on = ["build"] }
+# Builds src/. The arm stack itself is a pixi-build dependency below.
+build = "colcon build --symlink-install --base-paths src"
+# Robot model for mock/real: arm + official gripper + gripper_tcp (src/rebot_arm_rs_roboplan/urdf).
+# Mock hardware, no visualizer (use `roboplan-viser` or `roboplan` to see it). Nothing touches CAN.
+mock = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_roboplan robot.launch.py use_mock_hardware:=true activate_trajectory_controller:=true'", depends-on = ["build"] }
 # Real arm incl. gripper motor 7 (owns can0; stop gateway first). Enables motors on launch; Ctrl-C does NOT
 # disable them. Starts in HOLD; `pixi run real activate_trajectory_controller:=true` to accept trajectories.
-real = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_moveit robot.launch.py \"$@\"' --", depends-on = ["build"] }
+real = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_roboplan robot.launch.py \"$@\"' --", depends-on = ["build"] }
 # Joint-space move to rest (all 0) over 8 s. No collision check: run from a clear pose.
 home = "bash -c 'source install/setup.bash && ros2 action send_goal /rebot_arm_rs_trajectory_controller/follow_joint_trajectory control_msgs/action/FollowJointTrajectory \"{trajectory: {joint_names: [joint1,joint2,joint3,joint4,joint5,joint6], points: [{positions: [0,0,0,0,0,0], time_from_start: {sec: 8}}]}}\"'"
-# MoveIt + RViz. Mock by default; `pixi run moveit mock:=false` with `real` running.
-moveit = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_moveit moveit.launch.py \"$@\"' --", depends-on = ["build"] }
-# Experimental roboplan planner + RViz on mock hardware (README: "Planning with roboplan").
-# Real hardware: run `pixi run real activate_trajectory_controller:=true`, then
-# `pixi run roboplan mock:=false` (hand to the user; agents never run this against the real arm).
+# RoboPlan planner + RViz. Mock by default; `pixi run roboplan mock:=false` with `real` running.
 roboplan = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_roboplan roboplan.launch.py \"$@\"' --", depends-on = ["build"] }
-# Experimental roboplan Viser web control UI on mock hardware (opens browser UI at http://127.0.0.1:8080).
+# Interactive RoboPlan Viser web control UI (`http://127.0.0.1:8080`). Mock by default; `mock:=false` with `real`.
 roboplan-viser = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_roboplan roboplan_viser.launch.py \"$@\"' --", depends-on = ["build"] }
 
 [dependencies]
@@ -61,16 +56,14 @@ ninja = ">=1.13.2,<2"
 # xiayip's native ros2_control stack (+ zephyr controllers, shared_can_hardware), built by
 # pixi-build-ros from the submodules. The wrapper works around upstream packaging bugs.
 ros-jazzy-rebot-arm-rs-bringup = { path = "external_packages/overrides/rebot_arm_rs_bringup" }
-# roboplan (Pinocchio motion planning) for the experimental planner in src/rebot_arm_rs_roboplan.
-# Pinned: pre-1.0 API churn. 0.8.0 is the newest that co-solves with MoveIt's octomap 1.10.x
-# (0.9.0 needs octomap 2.x) — see UPSTREAM_BUGS.md. See README "Planning with roboplan".
+# RoboPlan (Pinocchio motion planning) used by src/rebot_arm_rs_roboplan.
+# Pinned due to pre-1.0 API churn; bump deliberately after reading the roboplan changelog.
 roboplan-python = "==0.8.0"
 # Browser-based 3D visualizer & interactive control UI for roboplan (Pinocchio ViserVisualizer).
 viser = ">=1.0,<2"
 
 # Installs the build and run dependencies src/ package.xml files declare; colcon builds them.
 [dev]
-ros-jazzy-rebot-arm-rs-moveit = { path = "src/rebot_arm_rs_moveit/package.xml" }
 ros-jazzy-rebot-arm-rs-roboplan = { path = "src/rebot_arm_rs_roboplan/package.xml" }
 
 [pypi-dependencies]

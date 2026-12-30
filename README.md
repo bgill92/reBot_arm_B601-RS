@@ -2,13 +2,12 @@
 
 Pixi workspace (ROS 2 Jazzy via RoboStack) for the Seeed reBot Arm B601-RS: RobStride RS-06 on
 J1–J3 and RS-00 on J4–J6, the official parallel gripper on motor 7 (RS-00), CAN via a PCAN-USB
-adapter on `can0`. The robot model is xiayip's arm + gripper with a `gripper_tcp` frame added; MoveIt
-plans for `gripper_tcp`.
+adapter on `can0`. The robot model is xiayip's arm + gripper with a `gripper_tcp` frame added;
+RoboPlan plans for `gripper_tcp`.
 
 The arm runs on [xiayip/rebot_arm_rs_ros2](https://github.com/xiayip/rebot_arm_rs_ros2), a native
-C++ `ros2_control` stack, with MoveIt + RViz on top. Seeed's own Python driver
-([reBotArmController_ROS2](https://github.com/Seeed-Projects/reBotArmController_ROS2)) is not
-used; only its MoveIt config files are.
+C++ `ros2_control` stack, with [RoboPlan](https://github.com/open-planning/roboplan) (Pinocchio
+motion planning, interactive Viser web UI, and RViz) on top.
 
 ## Setup
 
@@ -31,15 +30,17 @@ clone without submodules: `git submodule update --init`.
 │   ├── rebot_arm_rs_ros2/       # arm driver, description, bringup (pixi-build-ros)
 │   ├── shared_can_hardware/     # ros2_control SocketCAN layer (pixi-build-ros)
 │   ├── zephyr_controllers/      # MIT / damping / impedance controllers (pixi-build-ros)
-│   ├── reBotArmController_ROS2/ # Seeed; only rebotarm_moveit_config is built (colcon)
 │   └── overrides/               # pixi-build wrappers that patch upstream packaging bugs
 └── src/
-    ├── rebot_arm_rs_moveit/
-    │   ├── urdf/                # arm + official gripper + gripper_tcp (xiayip macros)
-    │   ├── launch/robot.launch.py   # xiayip bringup with that model + gripper controller (mock or real)
-    │   ├── launch/moveit.launch.py  # MoveIt + RViz
-    │   └── config/              # SRDF (tip gripper_tcp), MoveIt controller mapping, RViz config
-    └── rebot_arm_rs_roboplan/   # experimental roboplan planner (see below)
+    └── rebot_arm_rs_roboplan/
+        ├── urdf/                # arm + official gripper + gripper_tcp (xiayip macros)
+        ├── config/              # SRDF (tip gripper_tcp), TOPP-RA joint limits, RViz config
+        ├── launch/
+        │   ├── robot.launch.py          # xiayip bringup with our model + gripper controller
+        │   ├── roboplan.launch.py       # RoboPlan action/service planner + RViz
+        │   └── roboplan_viser.launch.py # interactive Viser web control UI
+        ├── action/              # PlanAndExecute.action
+        └── rebot_arm_rs_roboplan/       # planner_node.py, viser_node.py
 ```
 
 
@@ -54,25 +55,24 @@ with a fix (an extra compiler flag or a missing dependency). Each workaround is 
 | `pixi run can-up` | Brings up `can0` at 1 Mbit/s. Needs sudo: run it in your own terminal. |
 | `pixi run scan` | Lists the RobStride motors on `can0` (IDs 1–7). |
 | `pixi run gateway` | Backend for MotorBridge Studio (web UI). Holds the bus while running. |
-| `pixi run build` | colcon-builds `src/` plus Seeed's `rebotarm_moveit_config`. Run automatically by the tasks below. |
-| `pixi run mock` | Mock hardware, no RViz (use `moveit` to see the robot). Nothing touches CAN. |
-| `pixi run moveit` | MoveIt + RViz on mock hardware. `mock:=false` to plan against the real arm. |
+| `pixi run build` | colcon-builds `src/`. Run automatically by the tasks below. |
+| `pixi run mock` | Mock hardware, no visualizer (use `roboplan-viser` or `roboplan` to see the robot). Nothing touches CAN. |
 | `pixi run real` | Real arm and gripper. **Enables all 7 motors on launch.** Starts in HOLD; pass `activate_trajectory_controller:=true` to accept trajectories. |
 | `pixi run home` | Moves all joints to 0 (the rest pose) over 8 s, straight in joint space, no collision check. |
-| `pixi run roboplan` | Experimental roboplan planner + RViz on mock hardware (see "Planning with roboplan"). |
-| `pixi run roboplan-viser` | Interactive Viser web control UI (`http://127.0.0.1:8080`, auto-opens browser; pass `windowless:=true` to disable). |
+| `pixi run roboplan` | RoboPlan planner + RViz on mock hardware (`mock:=false` to plan against the real arm). |
+| `pixi run roboplan-viser` | Interactive Viser web control UI (`http://127.0.0.1:8080`, auto-opens browser; `mock:=false` for real arm, `windowless:=true` to disable browser launch). |
 
 Only one program may use `can0` at a time: `real`, `scan` and `gateway` exclude each other.
 
-## Planning with roboplan (experimental)
+## Motion planning (RoboPlan)
 
-`src/rebot_arm_rs_roboplan` is a functional spike of [roboplan](https://github.com/open-planning/roboplan)
-(Pinocchio-based classical planning: RRT, Cartesian paths via OInK, TOPP-RA timing) as an
-alternative to MoveIt 2. It is strictly additive: removing the `roboplan-python` pixi dependency
-and that directory leaves `pixi run moveit` / `real` untouched. MoveIt remains the known-good path.
+`src/rebot_arm_rs_roboplan` uses [roboplan](https://github.com/open-planning/roboplan)
+(Pinocchio-based classical planning: RRT, Cartesian paths via OInK, TOPP-RA timing) for motion
+planning, paired with an interactive Viser web UI and an RViz + ROS 2 action/service interface.
 
-The planner node builds a roboplan `Scene` from the same URDF/SRDF as MoveIt, subscribes to
-`/joint_states`, and executes through the existing ros2_control stack:
+The planner builds a roboplan `Scene` from `urdf/rebot_arm_rs_gripper.urdf.xacro` and
+`config/rebot_arm_rs.srdf`, subscribes to `/joint_states`, and executes through the `ros2_control`
+stack:
 
 - arm goals (joint1–6, the SRDF `arm` group) → `/rebot_arm_rs_trajectory_controller/follow_joint_trajectory`
 - gripper open/close → `/rebot_arm_rs_gripper_controller/gripper_cmd` (`ParallelGripperCommand`,
@@ -81,13 +81,14 @@ The planner node builds a roboplan `Scene` from the same URDF/SRDF as MoveIt, su
 
 TOPP-RA limits live in `config/roboplan_joint_limits.yaml` and are conservative placeholders
 (floored by the impedance controller's commissioned rate limits), **not** manual-derived values —
-re-derive them before real-hardware use. Planning checks collisions against the SRDF pairs and
-the whole timed trajectory is re-checked before execution; infeasible goals (out of limits,
-self-collision, unreachable Cartesian target) fail cleanly without sending anything to the arm.
+re-derive them before pushing speed on real hardware. Planning checks collisions against the SRDF
+pairs and the whole timed trajectory is re-checked before execution; infeasible goals (out of
+limits, self-collision, unreachable Cartesian target) fail cleanly without sending anything to the
+arm.
 
-What is given up versus MoveIt: execution-time monitoring. A roboplan run is pre-planned
-collision checking plus JTC position tracking; there is no runtime obstacle or path-error
-response beyond what the JTC's own constraints do.
+Note on execution monitoring: a RoboPlan run performs pre-planned collision checking plus JTC
+position tracking; there is no runtime obstacle or path-error monitoring beyond the JTC's own
+constraints.
 
 ### Mock usage
 
@@ -127,8 +128,9 @@ ros2 service call /gripper std_srvs/srv/SetBool "{data: true}"
 ### Real hardware (you run these, not an agent)
 
 Follow "Testing on the real arm" up to step 4 (`pixi run real activate_trajectory_controller:=true`),
-then, in a second terminal: `pixi run roboplan mock:=false` and send **one small move first**.
-Abort = cut the 48 V: the driver never disables the motors, not even on Ctrl-C.
+then, in a second terminal: `pixi run roboplan-viser mock:=false` (or `pixi run roboplan mock:=false`)
+and send **one small move first**. Abort = cut the 48 V: the driver never disables the motors, not
+even on Ctrl-C.
 
 ### Why not drop ros2_control for a vendor SDK
 
@@ -139,10 +141,9 @@ MIT, no software joint limits) would mean re-writing trajectory generation, join
 enforcement, enable confirmation (RobStride enables are unacked), fault clearing and gripper
 calibration, and losing mock hardware and the driver's pre-enable safety checks — an estimated
 1–2+ weeks with unresolved safety gaps (e.g. `CAN_TIMEOUT` bus-loss behavior unverified on this
-firmware). Revisit only if the roboplan path pays off or leaving ROS becomes a hard requirement.
+firmware). Revisit only if leaving ROS becomes a hard requirement.
 
-Note: `roboplan-python` is pinned to 0.8.0 because 0.9.0 requires octomap 2.x, which conflicts
-with MoveIt's geometric-shapes (octomap 1.10.x). Pre-1.0 API churn is expected; bump the pin
+Note: `roboplan-python` is pinned to `0.8.0` because pre-1.0 API churn is expected; bump the pin
 deliberately after reading the roboplan changelog.
 
 ## Testing on the real arm
@@ -195,27 +196,28 @@ pixi run real activate_trajectory_controller:=true
 
 Motors that are already running aren't re-enabled.
 
-### 5. Plan with MoveIt (terminal 2)
+### 5. Plan with RoboPlan (terminal 2)
 
 ```bash
-pixi run moveit mock:=false
+pixi run roboplan-viser mock:=false
 ```
 
-The interactive marker sits on `gripper_tcp` (between the fingers). Drag it a little, click
-**Plan**, check the ghost preview, then **Execute**. Keep the
-velocity scaling low (the panel default is 0.2). Motion should be smooth and execution shouldn't
-time out.
+This opens the Viser web UI at `http://127.0.0.1:8080`. The interactive 6-DOF gizmo sits on
+`gripper_tcp` (between the fingers). Drag it a little (or adjust **Target Joints**), click
+**Plan**, check **Animate Preview**, then **Execute**. Keep velocity and acceleration scaling low
+(the default is 0.2). Motion should be smooth and execution shouldn't time out.
+
+To drive the arm via ROS 2 actions/services with RViz instead, run `pixi run roboplan mock:=false`
+and send goals to `/plan_and_execute` (see [Motion planning (RoboPlan)](#motion-planning-roboplan)).
 
 ### Gripper (optional)
 
-In RViz's **MotionPlanning** panel, **Planning** tab:
+In the Viser UI's **Gripper** folder, click **Open (0.0)** or **Close (1.0)**, or drag the
+**Position** slider and click **Move Gripper** (normalized: 0 = open, 1 = closed; see
+[Gripper calibration](#gripper-calibration)).
 
-1. **Planning Group** → `gripper`.
-2. **Goal State** → `open` or `closed`.
-3. **Plan**, then **Execute**.
-
-Switch **Planning Group** back to `arm` to move the arm again. From the CLI instead (position is
-normalized: 0 = open, 1 = closed; see [Gripper calibration](#gripper-calibration)):
+From the CLI instead (with `roboplan` running, use `/gripper`; or call the controller action
+directly):
 
 ```bash
 pixi run bash -c "source install/setup.bash && ros2 action send_goal /rebot_arm_rs_gripper_controller/gripper_cmd control_msgs/action/ParallelGripperCommand '{command: {name: [gripper_command_joint], position: [0.5]}}'"
@@ -223,8 +225,8 @@ pixi run bash -c "source install/setup.bash && ros2 action send_goal /rebot_arm_
 
 ### 6. Put the arm down
 
-1. Move to rest: in RViz set **Goal State** to `home`, Plan, Execute. Or, from a pose where folding
-   straight back can't hit anything:
+1. Move to rest: in the Viser UI click **Target: Home (0)**, then **Plan** and **Execute**. Or,
+   from a pose where folding straight back can't hit anything:
    ```bash
    pixi run home
    ```
@@ -233,7 +235,7 @@ pixi run bash -c "source install/setup.bash && ros2 action send_goal /rebot_arm_
    pixi run bash -c 'source install/setup.bash && ros2 topic echo --once /joint_states'
    ```
 3. **Switch off the 48 V.**
-4. Then Ctrl-C `real` and `moveit`.
+4. Then Ctrl-C `real` and `roboplan-viser` (or `roboplan`).
 
 The order matters: this driver never sends a disable, even on Ctrl-C, so the motors keep holding
 their last command until the power is cut. Cutting power is the disable, and it is safe because the
@@ -259,7 +261,7 @@ per-unit. Upstream hard-codes closed 0.0 / open 5.0 rad. On this arm the fingers
 **closed 2.18 rad, open 8.54 rad**, so the upstream values drove "close" 2.2 rad past the closed
 stop and the motor stalled into `gripper_command_joint reported a CAN device fault`.
 
-This repo's model, `src/rebot_arm_rs_moveit/urdf/rebot_arm_rs_gripper.urdf.xacro`, redefines
+This repo's model, `src/rebot_arm_rs_roboplan/urdf/rebot_arm_rs_gripper.urdf.xacro`, redefines
 upstream's `rebot_arm_rs_official_gripper_interfaces` macro with this unit's endpoints:
 `gripper_closed_position` 2.2 and `gripper_open_position` 8.4 (the `xacro:arg`s at the top; small
 margins keep commands off the stops).
@@ -297,13 +299,13 @@ margins keep commands off the stops).
   - [ ] Re-measure both endpoints ([Gripper calibration](#gripper-calibration)); expect closed
     ≈ 0.0 and open ≈ 6.36 rad.
   - [ ] Update the `gripper_closed_position` / `gripper_open_position` defaults in
-    `src/rebot_arm_rs_moveit/urdf/rebot_arm_rs_gripper.urdf.xacro`. If they match upstream (0.0 /
+    `src/rebot_arm_rs_roboplan/urdf/rebot_arm_rs_gripper.urdf.xacro`. If they match upstream (0.0 /
     5.0, i.e. upstream's open is acceptable at ~80 % of the travel), delete the macro override
     there and use upstream's.
   - [ ] Update the measured values in the [Gripper calibration](#gripper-calibration) section.
   - [ ] Update the gripper endpoint entry in `UPSTREAM_BUGS.md` (the upstream issue, endpoints as
     xacro args, still stands; only the workaround changes).
-  - [ ] Test on hardware: small command first, then full open/close from the CLI and from RViz.
+  - [ ] Test on hardware: small command first, then full open/close from the CLI and from the Viser UI.
 - [ ] **Force-limited grasp.** Commanding the gripper fully closed on an object squeezes at the
   motor's full torque, and keeps squeezing after the controller reports a stall (see
   `UPSTREAM_BUGS.md`: no gripper torque limit; stall keeps the target). Client-side stopgap until
@@ -344,6 +346,6 @@ margins keep commands off the stops).
   - [ ] Add a PickNik `<ros2_control>` URDF block, 100 Hz `controllers.yaml` (`JTC` +
     `kdl_gravity_compensation_controller` + gripper), `relax_safe_poses.yaml`, and `inspect` /
     `relax` / `engage` pixi tasks.
-  - [ ] Update MoveIt / RoboPlan / Viser gripper targets if switching `joint7` to motor radians.
+  - [ ] Update RoboPlan / Viser gripper targets if switching `joint7` to motor radians.
   - [ ] Commission on hardware: verify motor IDs, joint axis signs, limits, and temperatures
     limp (`torque_enable:=false`) before first `~/engage`, gravity-hold check, and `~/relax`.

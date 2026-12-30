@@ -14,7 +14,7 @@ from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
-URDF = Path(get_package_share_directory("rebot_arm_rs_moveit")) / "urdf" / "rebot_arm_rs_gripper.urdf.xacro"
+URDF = Path(get_package_share_directory("rebot_arm_rs_roboplan")) / "urdf" / "rebot_arm_rs_gripper.urdf.xacro"
 
 
 def generate_launch_description():
