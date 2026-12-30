@@ -68,8 +68,8 @@ The real arm can hurt people and itself. Agents follow these:
 - **Do not run anything that enables motors or moves the real arm** (`pixi run real`,
   `pixi run home`, action goals or controller switches against a running `real`). Give the
   command to the user instead. Mock mode is fine.
-- **`sudo` commands (`pixi run can-up`) are run by the user in their own terminal**, not via an
-  agent shell.
+- **`sudo` commands (`pixi run can-up`, `pixi run can-down`) are run by the user in their own
+  terminal**, not via an agent shell.
 - **Verify semantics before giving a hardware command.** Read upstream source for direction,
   units and limits, and check per-unit calibration. Example: the gripper is normalized
   **0 = open, 1 = closed**, and its motor endpoints are per-unit (upstream's 0.0/5.0 rad drove this

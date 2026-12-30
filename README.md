@@ -53,6 +53,7 @@ with a fix (an extra compiler flag or a missing dependency). Each workaround is 
 | Task | What it does |
 |---|---|
 | `pixi run can-up` | Brings up `can0` at 1 Mbit/s. Needs sudo: run it in your own terminal. |
+| `pixi run can-down` | Brings down `can0`. Needs sudo: run it in your own terminal (cut 48 V and stop `real` first). |
 | `pixi run scan` | Lists the RobStride motors on `can0` (IDs 1–7). |
 | `pixi run gateway` | Backend for MotorBridge Studio (web UI). Holds the bus while running. |
 | `pixi run build` | colcon-builds `src/`. Run automatically by the tasks below. |
@@ -236,6 +237,7 @@ pixi run bash -c "source install/setup.bash && ros2 action send_goal /rebot_arm_
    ```
 3. **Switch off the 48 V.**
 4. Then Ctrl-C `real` and `roboplan-viser` (or `roboplan`).
+5. Optionally bring `can0` down (your own terminal, needs sudo): `pixi run can-down`.
 
 The order matters: this driver never sends a disable, even on Ctrl-C, so the motors keep holding
 their last command until the power is cut. Cutting power is the disable, and it is safe because the
