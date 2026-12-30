@@ -60,6 +60,7 @@ with a fix (an extra compiler flag or a missing dependency). Each workaround is 
 | `pixi run real` | Real arm and gripper. **Enables all 7 motors on launch.** Starts in HOLD; pass `activate_trajectory_controller:=true` to accept trajectories. |
 | `pixi run home` | Moves all joints to 0 (the rest pose) over 8 s, straight in joint space, no collision check. |
 | `pixi run roboplan` | Experimental roboplan planner + RViz on mock hardware (see "Planning with roboplan"). |
+| `pixi run roboplan-viser` | Interactive Viser web control UI (`http://127.0.0.1:8080`) for roboplan on mock hardware. |
 
 Only one program may use `can0` at a time: `real`, `scan` and `gateway` exclude each other.
 
@@ -89,6 +90,14 @@ collision checking plus JTC position tracking; there is no runtime obstacle or p
 response beyond what the JTC's own constraints do.
 
 ### Mock usage
+
+**Interactive Viser web UI** (drag `gripper_tcp` gizmo or joint sliders → **Plan** → **Animate Preview** → **Execute**, plus gripper controls and velocity scaling):
+
+```bash
+pixi run roboplan-viser      # opens Viser server at http://127.0.0.1:8080
+```
+
+**CLI + RViz:**
 
 ```bash
 pixi run roboplan            # mock hardware + planner + RViz

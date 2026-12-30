@@ -12,5 +12,6 @@ rosidl_generate_interfaces(${PROJECT_NAME}
 
 install(DIRECTORY config launch DESTINATION share/${PROJECT_NAME})
 install(PROGRAMS rebot_arm_rs_roboplan/planner_node.py DESTINATION lib/${PROJECT_NAME} RENAME planner_node)
+install(PROGRAMS rebot_arm_rs_roboplan/viser_node.py DESTINATION lib/${PROJECT_NAME} RENAME viser_node)
 
 ament_package()

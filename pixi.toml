@@ -44,6 +44,8 @@ moveit = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs
 # Real hardware: run `pixi run real activate_trajectory_controller:=true`, then
 # `pixi run roboplan mock:=false` (hand to the user; agents never run this against the real arm).
 roboplan = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_roboplan roboplan.launch.py \"$@\"' --", depends-on = ["build"] }
+# Experimental roboplan Viser web control UI on mock hardware (opens browser UI at http://127.0.0.1:8080).
+roboplan-viser = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_roboplan roboplan_viser.launch.py \"$@\"' --", depends-on = ["build"] }
 
 [dependencies]
 # ROS dependencies of src/ come from its package.xml through [dev]; list here only tools, the
@@ -63,6 +65,8 @@ ros-jazzy-rebot-arm-rs-bringup = { path = "external_packages/overrides/rebot_arm
 # Pinned: pre-1.0 API churn. 0.8.0 is the newest that co-solves with MoveIt's octomap 1.10.x
 # (0.9.0 needs octomap 2.x) — see UPSTREAM_BUGS.md. See README "Planning with roboplan".
 roboplan-python = "==0.8.0"
+# Browser-based 3D visualizer & interactive control UI for roboplan (Pinocchio ViserVisualizer).
+viser = ">=1.0,<2"
 
 # Installs the build and run dependencies src/ package.xml files declare; colcon builds them.
 [dev]
