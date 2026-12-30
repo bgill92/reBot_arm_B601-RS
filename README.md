@@ -60,7 +60,7 @@ with a fix (an extra compiler flag or a missing dependency). Each workaround is 
 | `pixi run real` | Real arm and gripper. **Enables all 7 motors on launch.** Starts in HOLD; pass `activate_trajectory_controller:=true` to accept trajectories. |
 | `pixi run home` | Moves all joints to 0 (the rest pose) over 8 s, straight in joint space, no collision check. |
 | `pixi run roboplan` | Experimental roboplan planner + RViz on mock hardware (see "Planning with roboplan"). |
-| `pixi run roboplan-viser` | Interactive Viser web control UI (`http://127.0.0.1:8080`) for roboplan on mock hardware. |
+| `pixi run roboplan-viser` | Interactive Viser web control UI (`http://127.0.0.1:8080`, auto-opens browser; pass `windowless:=true` to disable). |
 
 Only one program may use `can0` at a time: `real`, `scan` and `gateway` exclude each other.
 
@@ -91,10 +91,19 @@ response beyond what the JTC's own constraints do.
 
 ### Mock usage
 
-**Interactive Viser web UI** (drag `gripper_tcp` gizmo or joint sliders → **Plan** → **Animate Preview** → **Execute**, plus gripper controls and velocity scaling):
+**Interactive Viser web UI** (drag `gripper_tcp` gizmo or joint sliders → **Plan** → **Animate Preview** → **Execute**, plus gripper controls, velocity scaling, and live Orbbec RGB camera feed via `pyorbbecsdk2`):
 
 ```bash
-pixi run roboplan-viser      # opens Viser server at http://127.0.0.1:8080
+pixi run roboplan-viser                    # opens browser UI at http://127.0.0.1:8080
+pixi run roboplan-viser windowless:=true   # serve UI without launching a browser window
+pixi run roboplan-viser camera:=false      # disable Orbbec camera stream
+```
+
+If an Orbbec camera fails to open on Linux with a permission/`No device found` error, install
+its udev rules once (needs `sudo`, run in your own terminal):
+
+```bash
+pixi run python -c "import os, subprocess, pyorbbecsdk; subprocess.run(['sudo', 'python3', os.path.join(os.path.dirname(pyorbbecsdk.__file__), 'shared', 'setup_env.py')], check=True)"
 ```
 
 **CLI + RViz:**

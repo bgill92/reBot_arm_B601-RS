@@ -75,3 +75,5 @@ ros-jazzy-rebot-arm-rs-roboplan = { path = "src/rebot_arm_rs_roboplan/package.xm
 
 [pypi-dependencies]
 motorbridge = "==0.6.1"
+# Orbbec Gemini 335 RGB stream in the roboplan Viser UI (Python 3.12 Linux wheel).
+pyorbbecsdk2 = "*"

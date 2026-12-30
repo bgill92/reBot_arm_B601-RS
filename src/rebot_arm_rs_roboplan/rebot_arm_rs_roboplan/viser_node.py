@@ -12,13 +12,16 @@ Executes through the existing ros2_control stack:
 
 from __future__ import annotations
 
+import io
 import os
 import tempfile
 import threading
 import time
+import webbrowser
 from pathlib import Path
 
 import numpy as np
+from PIL import Image as PILImage
 import pinocchio as pin
 import rclpy
 import viser
@@ -80,6 +83,11 @@ class RoboplanViserNode(Node):
         self.declare_parameter("gripper_velocity", 0.25)
         self.declare_parameter("host", "127.0.0.1")
         self.declare_parameter("port", 8080)
+        self.declare_parameter("windowless", False)
+        self.declare_parameter("camera", True)
+        self.declare_parameter("camera_fps", 15.0)
+        self.declare_parameter("camera_width", 640)
+        self.declare_parameter("camera_height", 480)
         self.declare_parameter("velocity_scale", 0.2)
         self.declare_parameter("acceleration_scale", 0.2)
         self.declare_parameter("max_planning_time", 5.0)
@@ -113,6 +121,8 @@ class RoboplanViserNode(Node):
         self._executing = False
         self._preview_stop = threading.Event()
         self._preview_thread: threading.Thread | None = None
+        self._camera_stop = threading.Event()
+        self._camera_thread: threading.Thread | None = None
         self._table_added = False
         self._status_text = "Waiting for /joint_states..."
         self._target_note = "Ready"
@@ -153,11 +163,22 @@ class RoboplanViserNode(Node):
         # Viser server + viewers + controls
         self._setup_viser()
 
+        if bool(self.get_parameter("camera").value):
+            self._start_camera()
+
         # Periodic 20 Hz UI/robot sync timer
         self.create_timer(0.05, self._display_tick)
 
-        url = f"http://{self._server.get_host()}:{self._server.get_port()}"
+        browser_host = "127.0.0.1" if self._server.get_host() in ("0.0.0.0", "::") else self._server.get_host()
+        url = f"http://{browser_host}:{self._server.get_port()}"
         self.get_logger().info(f"RoboPlan Viser UI ready at {url}")
+        if not bool(self.get_parameter("windowless").value):
+            if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"):
+                threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
+            else:
+                self.get_logger().info(
+                    "No GUI display detected (DISPLAY/WAYLAND_DISPLAY unset); skipping browser launch."
+                )
 
     # ------------------------------------------------------------ scene setup
 
@@ -322,6 +343,22 @@ class RoboplanViserNode(Node):
             self._gripper_open_btn = gui.add_button("Open (0.0)")
             self._gripper_close_btn = gui.add_button("Close (1.0)")
 
+        with gui.add_folder("Camera (Orbbec RGB)", expand_by_default=bool(self.get_parameter("camera").value)):
+            self._camera_status_md = gui.add_markdown(
+                "Connecting..." if bool(self.get_parameter("camera").value) else "Disabled (`camera:=false`)"
+            )
+            self._camera_image = gui.add_image(
+                np.zeros((2, 2, 3), dtype=np.uint8),
+                label="RGB",
+                format="jpeg",
+                jpeg_quality=80,
+                visible=False,
+            )
+            self._camera_enable_cb = gui.add_checkbox(
+                "Stream RGB", initial_value=bool(self.get_parameter("camera").value)
+            )
+            self._camera_reconnect_btn = gui.add_button("Reconnect Camera")
+
         with gui.add_folder("Display & Scene", expand_by_default=False):
             self._show_ghost_cb = gui.add_checkbox("Show ghost robot", initial_value=True)
             self._show_gizmo_cb = gui.add_checkbox("Show target gizmo", initial_value=True)
@@ -348,6 +385,9 @@ class RoboplanViserNode(Node):
         self._gripper_close_btn.on_click(
             lambda _: threading.Thread(target=self._send_gripper_goal, args=(1.0,), daemon=True).start()
         )
+
+        self._camera_enable_cb.on_update(lambda _: self._on_camera_toggle(bool(self._camera_enable_cb.value)))
+        self._camera_reconnect_btn.on_click(lambda _: self._restart_camera())
 
         self._show_ghost_cb.on_update(lambda _: self._ghost_viz.displayVisuals(bool(self._show_ghost_cb.value)))
         self._show_gizmo_cb.on_update(lambda _: setattr(self._gizmo, "visible", bool(self._show_gizmo_cb.value)))
@@ -839,6 +879,137 @@ class RoboplanViserNode(Node):
         else:
             self._status_text = f"Gripper finished (status={wrapper.status}, stalled={outcome.stalled})."
 
+    # ------------------------------------------------------- Orbbec RGB feed
+
+    def _on_camera_toggle(self, enabled: bool):
+        if enabled:
+            self._start_camera()
+        else:
+            self._stop_camera()
+            self._camera_status_md.content = "Paused"
+
+    def _restart_camera(self):
+        self._stop_camera()
+        self._camera_enable_cb.value = True
+        self._start_camera()
+
+    def _start_camera(self):
+        if self._camera_thread is not None and self._camera_thread.is_alive():
+            return
+        self._camera_stop.clear()
+        self._camera_status_md.content = "Connecting to Orbbec camera..."
+        self._camera_thread = threading.Thread(target=self._camera_loop, daemon=True)
+        self._camera_thread.start()
+
+    def _stop_camera(self):
+        self._camera_stop.set()
+        if self._camera_thread is not None and self._camera_thread.is_alive():
+            self._camera_thread.join(timeout=2.0)
+        self._camera_image.visible = False
+
+    def _camera_loop(self):
+        try:
+            import pyorbbecsdk as ob
+        except ImportError:
+            msg = "`pyorbbecsdk2` not installed (run `pixi install`)"
+            self.get_logger().warn(msg)
+            self._camera_status_md.content = msg
+            return
+
+        pipeline = None
+        try:
+            pipeline = ob.Pipeline()
+            config = ob.Config()
+            profiles = pipeline.get_stream_profile_list(ob.OBSensorType.COLOR_SENSOR)
+            width = int(self.get_parameter("camera_width").value)
+            height = int(self.get_parameter("camera_height").value)
+
+            color_profile = None
+            for fmt in (ob.OBFormat.RGB, ob.OBFormat.MJPG):
+                for fps in (30, 15):
+                    try:
+                        color_profile = profiles.get_video_stream_profile(width, height, fmt, fps)
+                        break
+                    except Exception:
+                        pass
+                if color_profile is not None:
+                    break
+            if color_profile is None:
+                color_profile = profiles.get_default_video_stream_profile()
+
+            config.enable_stream(color_profile)
+            pipeline.start(config)
+            self._camera_status_md.content = (
+                f"Streaming `{color_profile.get_width()}x{color_profile.get_height()}` "
+                f"(`{color_profile.get_format()}`)"
+            )
+            self.get_logger().info(
+                f"Orbbec RGB stream started: {color_profile.get_width()}x{color_profile.get_height()} "
+                f"{color_profile.get_format()}"
+            )
+
+            convert_filter = ob.FormatConvertFilter()
+            min_period = 1.0 / max(1.0, float(self.get_parameter("camera_fps").value))
+            last_push = 0.0
+
+            while not self._camera_stop.is_set():
+                frames = pipeline.wait_for_frames(200)
+                if frames is None:
+                    continue
+                color_frame = frames.get_color_frame()
+                if color_frame is None:
+                    continue
+                now = time.monotonic()
+                if (now - last_push) < min_period:
+                    continue
+                rgb = self._decode_orbbec_rgb(ob, color_frame, convert_filter)
+                if rgb is None:
+                    continue
+                self._camera_image.image = rgb
+                if not self._camera_image.visible:
+                    self._camera_image.visible = True
+                last_push = now
+        except Exception as exc:
+            self.get_logger().warn(f"Orbbec camera unavailable: {exc}")
+            self._camera_status_md.content = (
+                f"Camera unavailable: `{exc}`  \n"
+                "Check USB connection and udev rules, then click **Reconnect Camera**."
+            )
+        finally:
+            if pipeline is not None:
+                try:
+                    pipeline.stop()
+                except Exception:
+                    pass
+
+    @staticmethod
+    def _decode_orbbec_rgb(ob, frame, convert_filter) -> np.ndarray | None:
+        fmt = frame.get_format()
+        w, h = frame.get_width(), frame.get_height()
+        raw = bytes(frame.get_data())
+
+        if fmt == ob.OBFormat.RGB:
+            return np.frombuffer(raw, dtype=np.uint8).reshape((h, w, 3))
+        if fmt == ob.OBFormat.BGR:
+            return np.frombuffer(raw, dtype=np.uint8).reshape((h, w, 3))[:, :, ::-1].copy()
+        if fmt == ob.OBFormat.MJPG:
+            return np.asarray(PILImage.open(io.BytesIO(raw)).convert("RGB"))
+
+        conv_map = {
+            ob.OBFormat.YUYV: getattr(ob.OBConvertFormat, "YUYV_TO_RGB", None),
+            ob.OBFormat.UYVY: getattr(ob.OBConvertFormat, "UYVY_TO_RGB", None),
+            ob.OBFormat.I420: getattr(ob.OBConvertFormat, "I420_TO_RGB", None),
+        }
+        conv = conv_map.get(fmt)
+        if conv is None:
+            raise RuntimeError(f"unsupported Orbbec color format: {fmt}")
+        convert_filter.set_format_convert_format(conv)
+        out = convert_filter.process(frame)
+        if out is None:
+            return None
+        out_video = out.as_video_frame()
+        return np.frombuffer(bytes(out_video.get_data()), dtype=np.uint8).reshape((h, w, 3))
+
 
 def main():
     rclpy.init()
@@ -848,6 +1019,7 @@ def main():
     try:
         executor.spin()
     finally:
+        node._stop_camera()
         node._preview_stop.set()
         node._server.stop()
         node.destroy_node()
