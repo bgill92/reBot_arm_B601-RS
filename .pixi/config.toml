@@ -1,0 +1,4 @@
+# Workaround for pixi-build-backend 0.8.2 panic in crates/pixi_build_backend/src/tools.rs:463
+# when the workspace path + ros-jazzy-kdl-gravity-compensation-controller build dir exceeds
+# conda's 260-byte placeholder budget (e.g. in deep git worktrees). See UPSTREAM_BUGS.md.
+detached-environments = true

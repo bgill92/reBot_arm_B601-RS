@@ -1,9 +1,12 @@
 [submodule "external_packages/rebot_arm_rs_ros2"]
 	path = external_packages/rebot_arm_rs_ros2
 	url = https://github.com/xiayip/rebot_arm_rs_ros2.git
-[submodule "external_packages/shared_can_hardware"]
-	path = external_packages/shared_can_hardware
-	url = https://github.com/xiayip/shared_can_hardware.git
-[submodule "external_packages/zephyr_controllers"]
-	path = external_packages/zephyr_controllers
-	url = https://github.com/xiayip/zephyr_controllers.git
+[submodule "external_packages/robstride_sdk"]
+	path = external_packages/robstride_sdk
+	url = https://github.com/PickNikRobotics/RobstrideSDK.git
+[submodule "external_packages/robstride_interfaces"]
+	path = external_packages/robstride_interfaces
+	url = https://github.com/kmj060703/robstride_interfaces.git
+[submodule "external_packages/robstride_hardware_interface"]
+	path = external_packages/robstride_hardware_interface
+	url = https://github.com/PickNikRobotics/robstride_hardware_interface.git

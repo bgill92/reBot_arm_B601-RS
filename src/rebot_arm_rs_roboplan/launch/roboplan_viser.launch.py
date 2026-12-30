@@ -1,7 +1,7 @@
 """Viser web control UI for rebot_arm_rs_roboplan (mock hardware by default).
 
-mock:=true (default) starts xiayip's mock bringup via robot.launch.py and serves
-the interactive Viser browser UI at http://<host>:<port>.
+mock:=true (default) starts robot.launch.py in mock mode and serves the
+interactive Viser browser UI at http://<host>:<port>.
 
 mock:=false assumes `pixi run real activate_trajectory_controller:=true` is
 already running and connects only the Viser UI + planner node to it.
@@ -18,13 +18,14 @@ from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
 HERE = Path(get_package_share_directory("rebot_arm_rs_roboplan"))
-URDF_XACRO = HERE / "urdf" / "rebot_arm_rs_gripper.urdf.xacro"
+URDF = HERE / "urdf" / "rebot_arm_rs.urdf.xacro"
 SRDF = HERE / "config" / "rebot_arm_rs.srdf"
+JOINT_LIMITS = HERE / "config" / "roboplan_joint_limits.yaml"
 
 
 def generate_launch_description():
     robot_description = ParameterValue(
-        Command([FindExecutable(name="xacro"), " ", str(URDF_XACRO), " use_mock_hardware:=true"]),
+        Command([FindExecutable(name="xacro"), " ", str(URDF), " use_mock_hardware:=true"]),
         value_type=str,
     )
     return LaunchDescription([
@@ -48,7 +49,7 @@ def generate_launch_description():
             parameters=[{
                 "urdf": robot_description,
                 "srdf": str(SRDF),
-                "joint_limits": str(HERE / "config" / "roboplan_joint_limits.yaml"),
+                "joint_limits": str(JOINT_LIMITS),
                 "host": LaunchConfiguration("host"),
                 "port": ParameterValue(LaunchConfiguration("port"), value_type=int),
                 "windowless": ParameterValue(LaunchConfiguration("windowless"), value_type=bool),

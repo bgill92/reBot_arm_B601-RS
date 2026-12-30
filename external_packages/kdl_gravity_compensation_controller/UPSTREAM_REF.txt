@@ -1,0 +1,4 @@
+Repository: https://github.com/PickNikRobotics/moveit_pro_rebot_ws
+Path: src/kdl_gravity_compensation_controller
+Commit: 31ea909150fa99e8413098f5bb340ebe09ce6d78
+License: BSD-3-Clause

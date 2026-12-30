@@ -13,7 +13,7 @@ preview = ["pixi-build"]
 # RoboStack Jazzy's mutex 0.19; otherwise pixi-build picks the newest (3.14 / 0.21).
 python = ["3.12.*"]
 ros2_distro_mutex = ["0.19.*"]
-# Kernel headers >= 5.11 for can_frame.len (shared_can_ros2).
+# Kernel headers >= 5.11 for SocketCAN (robstride_sdk).
 c_stdlib_version = ["2.39"]
 # Same compiler as RoboStack's own Jazzy builds.
 c_compiler_version = ["15"]
@@ -23,19 +23,27 @@ cxx_compiler_version = ["15"]
 # Needs sudo: run in a normal terminal, not via an agent's `!` prefix.
 can-up = "sudo ip link set can0 down; sudo ip link set can0 type can bitrate 1000000 restart-ms 100 && sudo ip link set can0 up && ip -br link show can0"
 can-down = "sudo ip link set can0 down && ip -br link show can0"
-# motorbridge tools; each owns can0, so stop `real` first.
+# motorbridge tools; each owns can0, so stop `real`/`inspect` first.
 scan = "motorbridge-cli scan --vendor robstride --channel can0 --start-id 1 --end-id 7 --timeout-ms 500"
 # For MotorBridge Studio. Holds the bus: stop it before scan.
 gateway = "motorbridge-gateway -- --bind 127.0.0.1:9002 --transport socketcan --channel can0"
 
-# Builds src/. The arm stack itself is a pixi-build dependency below.
+# Builds src/. The PickNik RobStride driver + KDL gravity controller are pixi-build deps below.
 build = "colcon build --symlink-install --base-paths src"
-# Robot model for mock/real: arm + official gripper + gripper_tcp (src/rebot_arm_rs_roboplan/urdf).
-# Mock hardware, no visualizer (use `roboplan-viser` or `roboplan` to see it). Nothing touches CAN.
+# Mock hardware (100 Hz, joint7 in raw motor radians), no visualizer. Nothing touches CAN.
 mock = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_roboplan robot.launch.py use_mock_hardware:=true activate_trajectory_controller:=true'", depends-on = ["build"] }
-# Real arm incl. gripper motor 7 (owns can0; stop gateway first). Enables motors on launch; Ctrl-C does NOT
-# disable them. Starts in HOLD; `pixi run real activate_trajectory_controller:=true` to accept trajectories.
-real = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_roboplan robot.launch.py \"$@\"' --", depends-on = ["build"] }
+# Real arm readable-but-limp inspection (torque_enable:=false; motors stay unpowered, safe to move by hand).
+inspect = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_roboplan robot.launch.py use_mock_hardware:=false torque_enable:=false activate_trajectory_controller:=false \"$@\"' --", depends-on = ["build"] }
+# Real arm with PickNik RobStride driver + KDL gravity compensation. Enables torque on launch (holds on
+# deactivate; Ctrl-C does NOT disable motors). Pass `activate_trajectory_controller:=true` to accept
+# trajectories. Safe stop = cut 48 V (or `pixi run relax` when parked at HOME).
+real = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_roboplan robot.launch.py use_mock_hardware:=false torque_enable:=true \"$@\"' --", depends-on = ["build"] }
+# Guarded torque-off at HOME (checks pose within +/-0.08 rad & stillness before disabling all 7 motors).
+relax = "bash -c 'source install/setup.bash && ros2 service call /robstride_hardware_interface/relax std_srvs/srv/Trigger {}'"
+# Bounds-checked measured-pose engage from limp/relaxed state (restores configured kp/kd).
+engage = "bash -c 'source install/setup.bash && ros2 service call /robstride_hardware_interface/engage std_srvs/srv/Trigger {}'"
+# One-shot RobStride hardware state snapshot (enabled, run_state, fault_bits, comm_state).
+state = "bash -c 'source install/setup.bash && ros2 topic echo --once /robstride_hardware_interface/robstride_state'"
 # Joint-space move to rest (all 0) over 8 s. No collision check: run from a clear pose.
 home = "bash -c 'source install/setup.bash && ros2 action send_goal /rebot_arm_rs_trajectory_controller/follow_joint_trajectory control_msgs/action/FollowJointTrajectory \"{trajectory: {joint_names: [joint1,joint2,joint3,joint4,joint5,joint6], points: [{positions: [0,0,0,0,0,0], time_from_start: {sec: 8}}]}}\"'"
 # RoboPlan planner + RViz. Mock by default; `pixi run roboplan mock:=false` with `real` running.
@@ -45,7 +53,7 @@ roboplan-viser = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebo
 
 [dependencies]
 # ROS dependencies of src/ come from its package.xml through [dev]; list here only tools, the
-# pixi-built arm stack, and what no package.xml names.
+# pixi-built driver stack, and what no package.xml names.
 python = "3.12.*"
 ros-jazzy-desktop = ">=0.11.0,<0.12"
 ros-jazzy-ros2controlcli = "*"
@@ -54,9 +62,11 @@ c-compiler = "*"
 cxx-compiler = "*"
 cmake = ">=4.5.1,<5"
 ninja = ">=1.13.2,<2"
-# xiayip's native ros2_control stack (+ zephyr controllers, shared_can_hardware), built by
-# pixi-build-ros from the submodules. The wrapper works around upstream packaging bugs.
-ros-jazzy-rebot-arm-rs-bringup = { path = "external_packages/overrides/rebot_arm_rs_bringup" }
+# PickNik open-source RobStride ros2_control stack + KDL gravity compensation (pixi-build-ros).
+ros-jazzy-robstride-sdk = { path = "external_packages/robstride_sdk/package.xml" }
+ros-jazzy-robstride-interfaces = { path = "external_packages/robstride_interfaces/package.xml" }
+ros-jazzy-robstride-hardware-interface = { path = "external_packages/overrides/robstride_hardware_interface" }
+ros-jazzy-kdl-gravity-compensation-controller = { path = "external_packages/kdl_gravity_compensation_controller/package.xml" }
 # RoboPlan (Pinocchio motion planning) used by src/rebot_arm_rs_roboplan.
 # Pinned due to pre-1.0 API churn; bump deliberately after reading the roboplan changelog.
 roboplan-python = "==0.8.0"
