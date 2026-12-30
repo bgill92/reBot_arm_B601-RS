@@ -1,0 +1,27 @@
+# pal-robotics/mujoco_vendor (v0.1.3 -> MuJoCo 4.2.0) built via pixi-build-ros.
+# Explicit build/host deps ensure CMake FetchContent fetches MuJoCo 4.2.0 and
+# compiles libmujoco_simulate.a against conda-forge glfw.
+[package.build.backend]
+name = "pixi-build-ros"
+version = "0.*"
+
+[package.build.config]
+extra-package-mappings = [
+  { patchelf = { conda = ["patchelf"] } }
+]
+
+[package.build.source]
+path = "../../mujoco_vendor"
+
+[package.build-dependencies]
+git = "*"
+patchelf = "*"
+pkg-config = "*"
+
+[package.host-dependencies]
+glfw = ">=3.4,<4"
+libgl-devel = "*"
+libopengl-devel = "*"
+
+[package.run-dependencies]
+glfw = ">=3.4,<4"

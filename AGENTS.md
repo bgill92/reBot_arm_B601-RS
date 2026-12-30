@@ -14,8 +14,10 @@ ROS 2 Jazzy (RoboStack), colcon and the C/C++ toolchain come from the pixi envir
 ```bash
 pixi run build                                   # colcon: src/
 pixi run mock                                    # mock hardware, no CAN
-pixi run roboplan-viser                          # RoboPlan + Viser web UI on mock
-pixi run roboplan                                # RoboPlan action/service planner + RViz on mock
+pixi run sim                                     # MuJoCo 4.2.0 physics sim, no CAN
+pixi run test-sim                                # MuJoCo 4.2.0 model & contact pytest suite
+pixi run roboplan-viser                          # RoboPlan + Viser web UI (mock; `sim:=true` for MuJoCo 4)
+pixi run roboplan                                # RoboPlan action/service planner + RViz (mock; `sim:=true` for MuJoCo 4)
 pixi run bash -c "source install/setup.bash && ros2 ..."
 ```
 
@@ -29,9 +31,10 @@ Each dependency has exactly one source:
 |---|---|---|
 | PickNik RobStride stack (`robstride_sdk`, `robstride_interfaces`, `robstride_hardware_interface`) | submodules in `external_packages/` | pixi-build-ros, via `[dependencies]` (`robstride_hardware_interface` via `external_packages/overrides/robstride_hardware_interface`) |
 | `kdl_gravity_compensation_controller` (BSD-3-Clause) | vendored verbatim in `external_packages/kdl_gravity_compensation_controller/` (from `moveit_pro_rebot_ws@31ea9091`) | pixi-build-ros, via `[dependencies]` |
+| MuJoCo 4.2.0 `ros2_control` stack (`mujoco_vendor` v0.1.3, `mujoco_ros2_control*`) | submodules in `external_packages/mujoco_vendor` and `external_packages/mujoco_ros2_control` | pixi-build-ros, via `[dependencies]` (and `external_packages/overrides/mujoco_*`) |
 | Robot STL meshes & `CERN-OHL-W-2.0` license | `external_packages/rebot_arm_rs_ros2` submodule (unbuilt asset source only) | installed by `src/rebot_arm_rs_roboplan/CMakeLists.txt` |
 | ROS deps of `src/` packages | their `package.xml` | installed by the `[dev]` table |
-| Tools & Python packages (`colcon`, `ros2controlcli`, `roboplan-python`, `viser`, `motorbridge`, `pyorbbecsdk2`) | `pixi.toml` | pixi |
+| Tools & Python packages (`colcon`, `ros2controlcli`, `roboplan-python`, `viser`, `mujoco==4.2.0`, `motorbridge`, `pyorbbecsdk2`) | `pixi.toml` | pixi |
 
 Rules:
 
@@ -49,22 +52,29 @@ Rules:
 
 ## Code in this repo
 
-Only `src/rebot_arm_rs_roboplan/` (plus `docs/picknik_driver_evaluation.md`):
+`src/rebot_arm_rs_roboplan/` and `src/rebot_arm_rs_sim/` (plus `docs/picknik_driver_evaluation.md`):
 
-- `urdf/rebot_arm_rs.urdf.xacro`: arm + official parallel gripper + `gripper_tcp` using meshes
-  installed from `external_packages/rebot_arm_rs_ros2/rebot_arm_rs_description`, with PickNik
-  nominal inertials, J2/J3 resting-stop allowances (`-0.02`/`-0.01 rad`), `joint7` in raw motor
-  radians (`-0.15..6.10 rad`, `0.008 m/rad` mimic), and `RobstrideHardware` /
-  `mock_components/GenericSystem`.
-- `config/`: `rebot_arm_rs.srdf`, TOPP-RA `roboplan_joint_limits.yaml`, 100 Hz `controllers.yaml`,
-  `relax_safe_poses.yaml`, `roboplan.rviz`. The SRDF robot name (`rebot_arm_rs`) must match the
-  URDF's.
-- `launch/robot.launch.py`: PickNik `ros2_control` bringup (spawns `gravity_compensation_controller`
-  only on real hardware).
-- `launch/roboplan.launch.py` / `launch/roboplan_viser.launch.py`: RoboPlan planner+RViz and
-  Viser web UI; both start `robot.launch.py` in mock mode when `mock:=true` (default).
-- `action/PlanAndExecute.action` and `rebot_arm_rs_roboplan/` (`planner_node.py`, `viser_node.py`):
-  Pinocchio/RoboPlan motion planning and execution over `ros2_control`.
+- `src/rebot_arm_rs_roboplan/`:
+  - `urdf/rebot_arm_rs.urdf.xacro`: arm + official parallel gripper + `gripper_tcp` using meshes
+    installed from `external_packages/rebot_arm_rs_ros2/rebot_arm_rs_description`, with PickNik
+    nominal inertials, J2/J3 resting-stop allowances (`-0.02`/`-0.01 rad`), `joint7` in raw motor
+    radians (`-0.15..6.10 rad`, `0.008 m/rad` mimic), and `RobstrideHardware` /
+    `mock_components/GenericSystem` / `mujoco_ros2_control/MujocoSystemInterface`.
+  - `config/`: `rebot_arm_rs.srdf`, TOPP-RA `roboplan_joint_limits.yaml`, 100 Hz `controllers.yaml`,
+    `relax_safe_poses.yaml`, `roboplan.rviz`. The SRDF robot name (`rebot_arm_rs`) must match the
+    URDF's.
+  - `launch/robot.launch.py`: `ros2_control` bringup (`real` with KDL gravity comp, `mock`, or
+    `mujoco` with `/clock` + `use_sim_time`).
+  - `launch/roboplan.launch.py` / `launch/roboplan_viser.launch.py`: RoboPlan planner+RViz and
+    Viser web UI; default to `mock:=true`, or `sim:=true` for MuJoCo 4.2.0.
+  - `action/PlanAndExecute.action` and `rebot_arm_rs_roboplan/` (`planner_node.py`, `viser_node.py`):
+    Pinocchio/RoboPlan motion planning and execution over `ros2_control`.
+- `src/rebot_arm_rs_sim/`:
+  - `scripts/generate_mjcf.py`: build-time URDF-to-MJCF generator (adapted from PickNik's
+    `rebot_b601_rs_sim`, BSD-3-Clause) producing `share/rebot_arm_rs_sim/mujoco/scene.xml` with
+    inverse jaw coupling (`joint7 = 125 * gripper_joint{1,2}`) and the `contact_smoke` PLA-pad fixture.
+  - `scripts/reset_sim.py`: controller-safe keyframe reset via `/mujoco_ros2_control_node/reset_world`.
+  - `launch/sim.launch.py` & `test/test_mujoco_model.py`: MuJoCo 4.2.0 launch and pytest contract suite.
 
 ## Hardware safety
 
@@ -74,7 +84,8 @@ The real arm can hurt people and itself. Agents follow these:
   `pixi run inspect`, `pixi run engage`, `pixi run relax`, `pixi run state`, `pixi run home`,
   `pixi run scan`, `pixi run gateway`, action goals or controller switches against a running real
   driver). Give the command to the user instead. Mock mode (`mock`, `roboplan`, `roboplan-viser`
-  with `mock:=true`) is fine.
+  with `mock:=true`) and MuJoCo simulation (`sim`, `sim-studio`, `sim-reset`, `test-sim`,
+  `roboplan`/`roboplan-viser` with `sim:=true`) are fine.
 - **`sudo` commands (`pixi run can-up`, `pixi run can-down`) are run by the user in their own
   terminal**, not via an agent shell.
 - **Verify semantics before giving a hardware command.** Read upstream source for direction,

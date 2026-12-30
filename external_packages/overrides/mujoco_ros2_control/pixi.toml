@@ -1,0 +1,22 @@
+# mujoco_ros2_control with explicit cross-repo sibling paths to
+# mujoco_vendor (4.2.0), mujoco_ros2_control_msgs, and mujoco_ros2_control_plugins
+# (pixi-build-ros does not auto-discover cross-repo siblings; see UPSTREAM_BUGS.md).
+[package.build.backend]
+name = "pixi-build-ros"
+version = "0.*"
+
+[package.build.source]
+path = "../../mujoco_ros2_control/mujoco_ros2_control"
+
+[package.host-dependencies]
+ros-jazzy-mujoco-vendor = { path = "../mujoco_vendor" }
+ros-jazzy-mujoco-ros2-control-msgs = { path = "../../mujoco_ros2_control/mujoco_ros2_control_msgs/package.xml" }
+ros-jazzy-mujoco-ros2-control-plugins = { path = "../mujoco_ros2_control_plugins" }
+glfw = ">=3.4,<4"
+libgl-devel = "*"
+libopengl-devel = "*"
+
+[package.run-dependencies]
+ros-jazzy-mujoco-vendor = { path = "../mujoco_vendor" }
+ros-jazzy-mujoco-ros2-control-msgs = { path = "../../mujoco_ros2_control/mujoco_ros2_control_msgs/package.xml" }
+ros-jazzy-mujoco-ros2-control-plugins = { path = "../mujoco_ros2_control_plugins" }

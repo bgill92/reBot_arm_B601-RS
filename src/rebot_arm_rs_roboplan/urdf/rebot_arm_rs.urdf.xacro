@@ -13,16 +13,22 @@
        command interface.
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="rebot_arm_rs">
+  <xacro:arg name="hardware_interface" default=""/>
   <xacro:arg name="use_mock_hardware" default="false"/>
+  <xacro:arg name="mujoco_model" default=""/>
+  <xacro:arg name="mujoco_headless" default="false"/>
+  <xacro:arg name="mujoco_initial_keyframe" default="default"/>
   <xacro:arg name="can_interface" default="can0"/>
   <xacro:arg name="torque_enable" default="true"/>
   <xacro:arg name="arm_effort_command" default="true"/>
-  <xacro:arg name="relax_safe_poses_file" default="$(find rebot_arm_rs_roboplan)/config/relax_safe_poses.yaml"/>
+  <xacro:arg name="relax_safe_poses_file" default=""/>
   <xacro:arg name="thermal_cutoff_c" default="100.0"/>
   <xacro:arg name="thermal_clear_c" default="75.0"/>
   <xacro:arg name="jaw_kp" default="12.0"/>
   <xacro:arg name="jaw_kd" default="0.5"/>
 
+  <xacro:property name="hw_backend"
+    value="${'$(arg hardware_interface)' if '$(arg hardware_interface)' != '' else ('mock' if '$(arg use_mock_hardware)' == 'true' else 'real')}"/>
   <xacro:property name="jaw_lower_limit" value="-0.15"/>
   <xacro:property name="jaw_upper_limit" value="6.10"/>
 
@@ -402,28 +408,34 @@
     <mimic joint="joint7" multiplier="0.008" offset="0"/>
   </joint>
 
-  <!-- ros2_control: mock_components/GenericSystem or PickNik RobstrideHardware -->
+  <!-- ros2_control: mock_components/GenericSystem, mujoco_ros2_control/MujocoSystemInterface, or PickNik RobstrideHardware -->
   <xacro:macro name="robstride_joint" params="name id model kp kd velocity_deadband feedforward:=true">
     <joint name="${name}">
-      <xacro:unless value="$(arg use_mock_hardware)">
+      <xacro:if value="${hw_backend == 'real'}">
         <param name="id">${id}</param>
         <param name="velocity_deadband">${velocity_deadband}</param>
-      </xacro:unless>
+      </xacro:if>
       <command_interface name="position"/>
-      <xacro:if value="${'$(arg use_mock_hardware)' != 'true' and '$(arg arm_effort_command)' == 'true' and feedforward}">
+      <xacro:if value="${hw_backend == 'real' and '$(arg arm_effort_command)' == 'true' and feedforward}">
         <command_interface name="effort"/>
       </xacro:if>
       <state_interface name="position">
-        <param name="initial_value">0.0</param>
+        <xacro:if value="${hw_backend != 'mujoco'}">
+          <param name="initial_value">0.0</param>
+        </xacro:if>
       </state_interface>
       <state_interface name="velocity">
-        <param name="initial_value">0.0</param>
+        <xacro:if value="${hw_backend != 'mujoco'}">
+          <param name="initial_value">0.0</param>
+        </xacro:if>
       </state_interface>
       <state_interface name="effort">
-        <param name="initial_value">0.0</param>
+        <xacro:if value="${hw_backend != 'mujoco'}">
+          <param name="initial_value">0.0</param>
+        </xacro:if>
       </state_interface>
     </joint>
-    <xacro:unless value="$(arg use_mock_hardware)">
+    <xacro:if value="${hw_backend == 'real'}">
       <gpio name="${name}_motor">
         <param name="type">robstride</param>
         <param name="ID">${id}</param>
@@ -442,16 +454,22 @@
         <state_interface name="run_state"/>
         <state_interface name="fault_bits"/>
       </gpio>
-    </xacro:unless>
+    </xacro:if>
   </xacro:macro>
 
   <ros2_control name="RebotArmRsSystem" type="system">
     <hardware>
-      <xacro:if value="$(arg use_mock_hardware)">
+      <xacro:if value="${hw_backend == 'mock'}">
         <plugin>mock_components/GenericSystem</plugin>
         <param name="calculate_dynamics">true</param>
       </xacro:if>
-      <xacro:unless value="$(arg use_mock_hardware)">
+      <xacro:if value="${hw_backend == 'mujoco'}">
+        <plugin>mujoco_ros2_control/MujocoSystemInterface</plugin>
+        <param name="mujoco_model">$(arg mujoco_model)</param>
+        <param name="headless">$(arg mujoco_headless)</param>
+        <param name="initial_keyframe">$(arg mujoco_initial_keyframe)</param>
+      </xacro:if>
+      <xacro:if value="${hw_backend == 'real'}">
         <plugin>robstride_hardware_interface/RobstrideHardware</plugin>
         <param name="master_id">253</param>
         <param name="number_of_joints">7</param>
@@ -461,8 +479,12 @@
         <param name="thermal_cutoff_c">$(arg thermal_cutoff_c)</param>
         <param name="thermal_clear_c">$(arg thermal_clear_c)</param>
         <param name="torque_enable">$(arg torque_enable)</param>
-        <param name="relax_safe_poses_file">$(arg relax_safe_poses_file)</param>
-      </xacro:unless>
+        <xacro:property name="relax_safe_poses_path" value="$(arg relax_safe_poses_file)"/>
+        <xacro:if value="${relax_safe_poses_path == ''}">
+          <xacro:property name="relax_safe_poses_path" value="$(find rebot_arm_rs_roboplan)/config/relax_safe_poses.yaml"/>
+        </xacro:if>
+        <param name="relax_safe_poses_file">${relax_safe_poses_path}</param>
+      </xacro:if>
     </hardware>
     <xacro:robstride_joint name="joint1" id="1" model="RS06" kp="50.0" kd="3.0" velocity_deadband="0.26"/>
     <xacro:robstride_joint name="joint2" id="2" model="RS06" kp="150.0" kd="10.0" velocity_deadband="0.26"/>
