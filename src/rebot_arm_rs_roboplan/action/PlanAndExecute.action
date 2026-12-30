@@ -1,0 +1,15 @@
+# Plan a collision-free trajectory with roboplan and execute it through
+# rebot_arm_rs_trajectory_controller (FollowJointTrajectory).
+#
+# Joint-space goal: positions of the arm group's joints (joint1..joint6, rad).
+# When non-empty it takes precedence over target_pose.
+float64[] joint_positions
+#
+# Cartesian goal: desired gripper_tcp pose in the base_link frame (used when
+# joint_positions is empty). Orientation as quaternion (x, y, z, w).
+geometry_msgs/PoseStamped target_pose
+---
+bool success
+string message
+---
+# Feedback: unused.
