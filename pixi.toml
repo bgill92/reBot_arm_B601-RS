@@ -1,7 +1,7 @@
 [workspace]
 authors = ["Bilal Gill <5256190+bgill92@users.noreply.github.com>"]
 channels = ["robostack-jazzy", "conda-forge"]
-name = "reBot_arm_B601-RS_hw"
+name = "reBot_arm_B601-RS"
 # Ubuntu 24.04 glibc; needed for the 2.39 sysroot (CAN kernel headers >= 5.11).
 platforms = [{ name = "ubuntu-24", platform = "linux-64", glibc = "2.39" }]
 version = "0.1.0"

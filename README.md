@@ -13,8 +13,8 @@ used; only its MoveIt config files are.
 ## Setup
 
 ```bash
-git clone --recurse-submodules git@github.com:bgill92/reBot_arm_B601-RS_hw.git
-cd reBot_arm_B601-RS_hw
+git clone --recurse-submodules git@github.com:bgill92/reBot_arm_B601-RS.git
+cd reBot_arm_B601-RS
 pixi install   # first run builds the arm stack from the submodules (a few minutes)
 ```
 
