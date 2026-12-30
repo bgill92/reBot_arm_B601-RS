@@ -1,0 +1,16 @@
+# robstride_hardware_interface, with explicit sibling paths to robstride_sdk and
+# robstride_interfaces (pixi-build-ros does not auto-discover cross-repo siblings).
+[package.build.backend]
+name = "pixi-build-ros"
+version = "0.*"
+
+[package.build.source]
+path = "../../robstride_hardware_interface"
+
+[package.host-dependencies]
+ros-jazzy-robstride-sdk = { path = "../../robstride_sdk/package.xml" }
+ros-jazzy-robstride-interfaces = { path = "../../robstride_interfaces/package.xml" }
+
+[package.run-dependencies]
+ros-jazzy-robstride-sdk = { path = "../../robstride_sdk/package.xml" }
+ros-jazzy-robstride-interfaces = { path = "../../robstride_interfaces/package.xml" }

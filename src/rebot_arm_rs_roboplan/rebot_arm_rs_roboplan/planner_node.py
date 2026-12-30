@@ -7,8 +7,8 @@ through the existing ros2_control stack:
 - arm goals   -> /rebot_arm_rs_trajectory_controller/follow_joint_trajectory
                  (joint1..joint6, the SRDF "arm" group = exactly the JTC's joints)
 - gripper     -> /rebot_arm_rs_gripper_controller/gripper_cmd
-                 (ParallelGripperCommand on the normalized gripper_command_joint,
-                 0 = open .. 1 = closed; the JTC does not command joint7)
+                 (ParallelGripperCommand on joint7 in raw motor radians,
+                 0.0 = closed .. 5.0 rad = conservative open; JTC does not command joint7)
 
 Interface:
 - action  plan_and_execute : joint_positions (6) or target_pose (gripper_tcp in
@@ -81,8 +81,11 @@ class RoboplanPlanner(Node):
         self.declare_parameter("group", "arm")
         self.declare_parameter("tip_frame", "gripper_tcp")
         self.declare_parameter("base_frame", "base_link")
-        self.declare_parameter("gripper_joint", "gripper_command_joint")
-        self.declare_parameter("gripper_velocity", 0.25)  # normalized rate, [0, 1]/s
+        self.declare_parameter("gripper_joint", "joint7")
+        self.declare_parameter("gripper_open_position", 5.0)
+        self.declare_parameter("gripper_closed_position", 0.0)
+        self.declare_parameter("gripper_unit_label", "0=closed, 5.0 rad=open")
+        self.declare_parameter("gripper_velocity", 0.0)  # <= 0 omits velocity field in goal
         self.declare_parameter("max_planning_time", 5.0)
         self.declare_parameter("rrt_max_nodes", 10000)
         self.declare_parameter("cartesian_waypoints", 20)
@@ -98,8 +101,6 @@ class RoboplanPlanner(Node):
         self._build_scene()
         self.group_joints = list(self.scene.getJointGroupInfo(self._group).joint_names)
 
-        # Two /joint_states publishers exist (bringup's own + joint_state_broadcaster);
-        # both carry the same hardware state, so keep the newest value per joint name.
         self._latest: dict[str, float] = {}
         self.create_subscription(JointState, "/joint_states", self._joint_states_cb, 50)
 
@@ -130,7 +131,7 @@ class RoboplanPlanner(Node):
             handle.write(urdf_text)
             urdf_path = handle.name
         description = core.loadUrdfSceneDescription(
-            urdf_path, package_paths=[get_package_prefix("rebot_arm_rs_description")]
+            urdf_path, package_paths=[get_package_prefix("rebot_arm_rs_roboplan")]
         )
         self.scene = core.Scene("rebot_arm_rs", description)
         self.scene.importJointLimitsFromConfig(core.loadJointLimitsConfig(self.get_parameter("joint_limits").value))
@@ -335,11 +336,17 @@ class RoboplanPlanner(Node):
     # --------------------------------------------------------------- gripper
 
     def _gripper_cb(self, request, response):
-        position = 1.0 if request.data else 0.0  # 0 = open, 1 = closed (normalized)
+        position = float(
+            self.get_parameter("gripper_closed_position").value
+            if request.data
+            else self.get_parameter("gripper_open_position").value
+        )
         goal = ParallelGripperCommand.Goal()
         goal.command.name = [self._gripper_joint]
         goal.command.position = [position]
-        goal.command.velocity = [self.get_parameter("gripper_velocity").value]
+        velocity = float(self.get_parameter("gripper_velocity").value)
+        if velocity > 0.0:
+            goal.command.velocity = [velocity]
         if not self._gripper_client.wait_for_server(timeout_sec=5.0):
             response.success = False
             response.message = "gripper action server unavailable"

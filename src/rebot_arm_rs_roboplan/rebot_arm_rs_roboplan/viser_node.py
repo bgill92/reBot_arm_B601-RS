@@ -7,7 +7,7 @@ joint sliders, Plan -> Preview -> Execute workflow, and gripper controls.
 
 Executes through the existing ros2_control stack:
 - arm     -> /rebot_arm_rs_trajectory_controller/follow_joint_trajectory
-- gripper -> /rebot_arm_rs_gripper_controller/gripper_cmd (0 = open .. 1 = closed)
+- gripper -> /rebot_arm_rs_gripper_controller/gripper_cmd (joint7, 0.0 = closed .. 5.0 rad = open)
 """
 
 from __future__ import annotations
@@ -78,8 +78,11 @@ class RoboplanViserNode(Node):
         self.declare_parameter("group", "arm")
         self.declare_parameter("tip_frame", "gripper_tcp")
         self.declare_parameter("base_frame", "base_link")
-        self.declare_parameter("gripper_joint", "gripper_command_joint")
-        self.declare_parameter("gripper_velocity", 0.25)
+        self.declare_parameter("gripper_joint", "joint7")
+        self.declare_parameter("gripper_open_position", 5.0)
+        self.declare_parameter("gripper_closed_position", 0.0)
+        self.declare_parameter("gripper_unit_label", "0=closed, 5.0 rad=open")
+        self.declare_parameter("gripper_velocity", 0.0)
         self.declare_parameter("host", "127.0.0.1")
         self.declare_parameter("port", 8080)
         self.declare_parameter("windowless", False)
@@ -102,6 +105,11 @@ class RoboplanViserNode(Node):
         self._tip_frame = self.get_parameter("tip_frame").value
         self._base_frame = self.get_parameter("base_frame").value
         self._gripper_joint = self.get_parameter("gripper_joint").value
+        self._gripper_open = float(self.get_parameter("gripper_open_position").value)
+        self._gripper_closed = float(self.get_parameter("gripper_closed_position").value)
+        self._gripper_min = min(self._gripper_open, self._gripper_closed)
+        self._gripper_max = max(self._gripper_open, self._gripper_closed)
+        self._gripper_unit_label = str(self.get_parameter("gripper_unit_label").value)
 
         # Locks: _state_lock protects /joint_states snapshots; _scene_lock serializes
         # all roboplan Scene / planner mutations; _plan_lock protects planned_traj & exec handle.
@@ -186,8 +194,8 @@ class RoboplanViserNode(Node):
         if not urdf_text:
             raise RuntimeError("parameter 'urdf' is empty; launch roboplan_viser.launch.py or pass processed URDF")
 
-        desc_prefix = get_package_prefix("rebot_arm_rs_description")
-        desc_share_parent = str(Path(get_package_share_directory("rebot_arm_rs_description")).parent)
+        pkg_prefix = get_package_prefix("rebot_arm_rs_roboplan")
+        pkg_share_parent = str(Path(get_package_share_directory("rebot_arm_rs_roboplan")).parent)
 
         tmp_path = None
         try:
@@ -195,7 +203,7 @@ class RoboplanViserNode(Node):
                 handle.write(urdf_text)
                 tmp_path = handle.name
 
-            description = core.loadUrdfSceneDescription(tmp_path, package_paths=[desc_prefix])
+            description = core.loadUrdfSceneDescription(tmp_path, package_paths=[pkg_prefix])
             self.scene = core.Scene("rebot_arm_rs", description)
             self.scene.importJointLimitsFromConfig(
                 core.loadJointLimitsConfig(self.get_parameter("joint_limits").value)
@@ -203,12 +211,12 @@ class RoboplanViserNode(Node):
             self.scene.importSrdf(Path(self.get_parameter("srdf").value).read_text())
 
             # Build Pinocchio models with mimic=True so nq == 7 matches Scene.getJointNames()
-            # and gripper fingers move automatically with gripper_command_joint.
+            # and gripper fingers move automatically with joint7.
             self._live_model, self._live_cmodel, self._live_vmodel = pin.buildModelsFromUrdf(
-                tmp_path, package_dirs=[desc_share_parent], mimic=True
+                tmp_path, package_dirs=[pkg_share_parent], mimic=True
             )
             self._ghost_model, self._ghost_cmodel, self._ghost_vmodel = pin.buildModelsFromUrdf(
-                tmp_path, package_dirs=[desc_share_parent], mimic=True
+                tmp_path, package_dirs=[pkg_share_parent], mimic=True
             )
         finally:
             if tmp_path and os.path.exists(tmp_path):
@@ -336,11 +344,18 @@ class RoboplanViserNode(Node):
                 slider.on_update(self._make_slider_cb(name))
                 self._joint_sliders[name] = slider
 
-        with gui.add_folder("Gripper (0=open, 1=closed)"):
-            self._gripper_slider = gui.add_slider("Position", min=0.0, max=1.0, step=0.05, initial_value=0.0)
+        with gui.add_folder(f"Gripper ({self._gripper_unit_label})"):
+            gripper_step = max(0.01, round((self._gripper_max - self._gripper_min) / 20.0, 3))
+            self._gripper_slider = gui.add_slider(
+                "Position",
+                min=self._gripper_min,
+                max=self._gripper_max,
+                step=gripper_step,
+                initial_value=self._gripper_min,
+            )
             self._gripper_move_btn = gui.add_button("Move Gripper")
-            self._gripper_open_btn = gui.add_button("Open (0.0)")
-            self._gripper_close_btn = gui.add_button("Close (1.0)")
+            self._gripper_open_btn = gui.add_button(f"Open ({self._gripper_open:.1f})")
+            self._gripper_close_btn = gui.add_button(f"Close ({self._gripper_closed:.1f})")
 
         with gui.add_folder("Camera (Orbbec RGB)", expand_by_default=bool(self.get_parameter("camera").value)):
             self._camera_status_md = gui.add_markdown(
@@ -379,10 +394,14 @@ class RoboplanViserNode(Node):
             ).start()
         )
         self._gripper_open_btn.on_click(
-            lambda _: threading.Thread(target=self._send_gripper_goal, args=(0.0,), daemon=True).start()
+            lambda _: threading.Thread(
+                target=self._send_gripper_goal, args=(self._gripper_open,), daemon=True
+            ).start()
         )
         self._gripper_close_btn.on_click(
-            lambda _: threading.Thread(target=self._send_gripper_goal, args=(1.0,), daemon=True).start()
+            lambda _: threading.Thread(
+                target=self._send_gripper_goal, args=(self._gripper_closed,), daemon=True
+            ).start()
         )
 
         self._camera_enable_cb.on_update(lambda _: self._on_camera_toggle(bool(self._camera_enable_cb.value)))
@@ -463,7 +482,7 @@ class RoboplanViserNode(Node):
             f"**Status:** {self._status_text}\n\n"
             f"**Target:** {self._target_note}\n\n"
             f"**Live TCP:** `({p[0]:+.3f}, {p[1]:+.3f}, {p[2]:+.3f}) m`  \n"
-            f"**Gripper:** `{live_q[g_idx]:.2f}` (0=open, 1=closed)"
+            f"**Gripper:** `{live_q[g_idx]:.2f}` ({self._gripper_unit_label})"
         )
 
     # ------------------------------------------------------- target controls
@@ -843,12 +862,14 @@ class RoboplanViserNode(Node):
     # --------------------------------------------------------------- gripper
 
     def _send_gripper_goal(self, position: float):
-        position = float(np.clip(position, 0.0, 1.0))
+        position = float(np.clip(position, self._gripper_min, self._gripper_max))
         self._status_text = f"Moving gripper to {position:.2f}..."
         goal = ParallelGripperCommand.Goal()
         goal.command.name = [self._gripper_joint]
         goal.command.position = [position]
-        goal.command.velocity = [float(self.get_parameter("gripper_velocity").value)]
+        velocity = float(self.get_parameter("gripper_velocity").value)
+        if velocity > 0.0:
+            goal.command.velocity = [velocity]
 
         if not self._gripper_client.wait_for_server(timeout_sec=5.0):
             self._status_text = "Gripper action server unavailable."
