@@ -10,3 +10,9 @@
 [submodule "external_packages/robstride_hardware_interface"]
 	path = external_packages/robstride_hardware_interface
 	url = https://github.com/PickNikRobotics/robstride_hardware_interface.git
+[submodule "external_packages/mujoco_vendor"]
+	path = external_packages/mujoco_vendor
+	url = https://github.com/pal-robotics/mujoco_vendor.git
+[submodule "external_packages/mujoco_ros2_control"]
+	path = external_packages/mujoco_ros2_control
+	url = https://github.com/ros-controls/mujoco_ros2_control.git

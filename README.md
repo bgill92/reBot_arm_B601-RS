@@ -34,18 +34,24 @@ clone without submodules: `git submodule update --init`.
 │   ├── robstride_interfaces/    # RobStride ROS 2 msgs/srvs (pixi-build-ros, Apache-2.0)
 │   ├── robstride_hardware_interface/ # PickNik ros2_control driver (pixi-build-ros, Apache-2.0)
 │   ├── kdl_gravity_compensation_controller/ # vendored verbatim from moveit_pro_rebot_ws (BSD-3-Clause)
+│   ├── mujoco_vendor/           # pal-robotics/mujoco_vendor v0.1.3 -> MuJoCo 4.2.0 (Apache-2.0)
+│   ├── mujoco_ros2_control/     # ros-controls/mujoco_ros2_control system interface (Apache-2.0)
 │   ├── rebot_arm_rs_ros2/       # unbuilt mesh-only submodule (visual/collision STLs + CERN-OHL-W-2.0)
 │   └── overrides/               # pixi-build wrappers that patch upstream packaging bugs
 └── src/
-    └── rebot_arm_rs_roboplan/
-        ├── urdf/                # rebot_arm_rs.urdf.xacro (PickNik inertials/limits + gripper_tcp)
-        ├── config/              # SRDF, TOPP-RA joint limits, 100 Hz controllers, relax_safe_poses, RViz
-        ├── launch/
-        │   ├── robot.launch.py          # PickNik bringup + KDL gravity comp (real) + JTC + gripper
-        │   ├── roboplan.launch.py       # RoboPlan action/service planner + RViz
-        │   └── roboplan_viser.launch.py # interactive Viser web control UI
-        ├── action/              # PlanAndExecute.action
-        └── rebot_arm_rs_roboplan/       # planner_node.py, viser_node.py
+    ├── rebot_arm_rs_roboplan/
+    │   ├── urdf/                # rebot_arm_rs.urdf.xacro (real / mock / mujoco backends + gripper_tcp)
+    │   ├── config/              # SRDF, TOPP-RA joint limits, 100 Hz controllers, relax_safe_poses, RViz
+    │   ├── launch/
+    │   │   ├── robot.launch.py          # PickNik / mock / MuJoCo 4 bringup + JTC + gripper
+    │   │   ├── roboplan.launch.py       # RoboPlan action/service planner + RViz
+    │   │   └── roboplan_viser.launch.py # interactive Viser web control UI
+    │   ├── action/              # PlanAndExecute.action
+    │   └── rebot_arm_rs_roboplan/       # planner_node.py, viser_node.py
+    └── rebot_arm_rs_sim/
+        ├── launch/sim.launch.py # MuJoCo 4.2.0 physics sim bringup
+        ├── scripts/             # generate_mjcf.py (build-time URDF->MJCF), reset_sim.py
+        └── test/                # test_mujoco_model.py (MuJoCo 4.2.0 contract + contact tests)
 ```
 
 `overrides/` holds one `pixi.toml` per patched package: it builds the untouched submodule source
@@ -62,14 +68,18 @@ upstream and the submodule is bumped.
 | `pixi run gateway` | Backend for MotorBridge Studio (web UI). Holds the bus while running. |
 | `pixi run build` | colcon-builds `src/` (and installs meshes from `external_packages/rebot_arm_rs_ros2`). Run automatically by the tasks below. |
 | `pixi run mock` | Mock hardware (100 Hz, `joint7` motor radians), no visualizer. Nothing touches CAN. |
+| `pixi run sim` | MuJoCo 4.2.0 physics simulation + `ros2_control` (`headless:=true` to hide viewer, `initial_keyframe:=contact_smoke`). Nothing touches CAN. |
+| `pixi run sim-studio` | Opens the generated reBot MJCF in MuJoCo 4's Filament-based **MuJoCo Studio** viewer. |
+| `pixi run sim-reset` | Controller-safe MuJoCo keyframe reset (`pixi run sim-reset default` or `pixi run sim-reset contact_smoke`). |
+| `pixi run test-sim` | Runs MuJoCo 4.2.0 model contract, jaw contact transmission, and URDF safety tests. |
 | `pixi run inspect` | Real arm readable-but-limp inspection (`torque_enable:=false`, safe to move by hand). Owns `can0`. |
 | `pixi run real` | Real arm + KDL gravity comp. **Enables torque on launch** (holds on deactivate; pass `activate_trajectory_controller:=true` for trajectories). Safe stop = cut 48 V. |
 | `pixi run relax` | Calls `/robstride_hardware_interface/relax`: guarded torque-off when all 7 joints sit stationary at `HOME` (±0.08 rad). |
 | `pixi run engage` | Calls `/robstride_hardware_interface/engage`: bounds-checked measured-pose engage (restores configured `kp`/`kd`). |
 | `pixi run state` | One-shot snapshot of `/robstride_hardware_interface/robstride_state` (`enabled`, `run_state`, `fault_bits`, `comm_state`). |
 | `pixi run home` | Moves all arm joints to 0 (the rest pose) over 8 s, straight in joint space, no collision check. |
-| `pixi run roboplan` | RoboPlan planner + RViz on mock hardware (`mock:=false` for real arm). |
-| `pixi run roboplan-viser` | Interactive Viser web control UI (`http://127.0.0.1:8080`, auto-opens browser; `mock:=false` for real arm, `windowless:=true` to disable browser launch, `camera:=false` to disable Orbbec stream). |
+| `pixi run roboplan` | RoboPlan planner + RViz (`mock:=true` default, `sim:=true` for MuJoCo 4, `mock:=false` for real arm). |
+| `pixi run roboplan-viser` | Interactive Viser web control UI (`http://127.0.0.1:8080`, auto-opens browser; `sim:=true` for MuJoCo 4, `mock:=false` for real arm, `windowless:=true` to disable browser launch, `camera:=false` to disable Orbbec stream). |
 
 Only one program may use `can0` at a time: `real`, `inspect`, `scan` and `gateway` exclude each other.
 
@@ -132,6 +142,24 @@ ros2 action send_goal /plan_and_execute rebot_arm_rs_roboplan/action/PlanAndExec
 
 # gripper (true = close [0.0 rad], false = open [5.0 rad]):
 ros2 service call /gripper std_srvs/srv/SetBool "{data: true}"
+```
+
+### MuJoCo 4 simulation
+
+`src/rebot_arm_rs_sim` builds a MuJoCo **4.2.0** MJCF model (`mujoco/scene.xml`) directly from
+`rebot_arm_rs.urdf.xacro` (adapted from PickNik's BSD-3-Clause `rebot_b601_rs_sim` pipeline, with
+inverse jaw equality `joint7 = 125 * gripper_joint{1,2}` and the isolated `contact_smoke` PLA-pad
+fixture) and drives it via `ros-controls/mujoco_ros2_control` + `pal-robotics/mujoco_vendor` 0.1.3.
+
+```bash
+pixi run roboplan-viser sim:=true                 # Viser UI + MuJoCo 4 Simulate window (Orbbec camera off by default)
+pixi run roboplan-viser sim:=true headless:=true  # Viser UI + headless MuJoCo 4 physics
+pixi run roboplan sim:=true                       # RoboPlan CLI + RViz + MuJoCo 4 Simulate window
+pixi run sim                                      # Standalone MuJoCo 4 + ros2_control (no planner UI)
+pixi run sim-reset contact_smoke                  # Controller-safe reset to raised pose with 50 mm jaw contact block
+pixi run sim-reset default                        # Controller-safe reset back to zeroed HOME
+pixi run sim-studio                               # Inspect scene.xml in MuJoCo 4's Filament-based MuJoCo Studio
+pixi run test-sim                                 # Run MuJoCo 4.2.0 model contract & contact transmission tests
 ```
 
 ### Real hardware (you run these, not an agent)

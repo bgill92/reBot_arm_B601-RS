@@ -32,6 +32,15 @@ gateway = "motorbridge-gateway -- --bind 127.0.0.1:9002 --transport socketcan --
 build = "colcon build --symlink-install --base-paths src"
 # Mock hardware (100 Hz, joint7 in raw motor radians), no visualizer. Nothing touches CAN.
 mock = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_roboplan robot.launch.py use_mock_hardware:=true activate_trajectory_controller:=true'", depends-on = ["build"] }
+# MuJoCo 4.2.0 physics simulation + ros2_control (JTC + gripper active). Nothing touches CAN.
+# Pass `headless:=true` to hide the MuJoCo Simulate window, or `initial_keyframe:=contact_smoke`.
+sim = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_sim sim.launch.py \"$@\"' --", depends-on = ["build"] }
+# Inspect generated reBot MJCF in MuJoCo 4's Filament-based MuJoCo Studio viewer.
+sim-studio = { cmd = "bash -c '\"$CONDA_PREFIX/opt/mujoco_vendor/bin/mujoco_studio\" --model_file=install/rebot_arm_rs_sim/share/rebot_arm_rs_sim/mujoco/scene.xml \"$@\"' --", depends-on = ["build"] }
+# Controller-safe MuJoCo keyframe reset (default: `default`; e.g. `pixi run sim-reset contact_smoke`).
+sim-reset = "bash -c 'source install/setup.bash && ros2 run rebot_arm_rs_sim reset_sim \"$@\"' --"
+# Automated MuJoCo 4.2.0 model contract, contact transmission, and tracking tests.
+test-sim = { cmd = "bash -c 'source install/setup.bash && pytest src/rebot_arm_rs_sim/test/test_mujoco_model.py -v'", depends-on = ["build"] }
 # Real arm readable-but-limp inspection (torque_enable:=false; motors stay unpowered, safe to move by hand).
 inspect = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_roboplan robot.launch.py use_mock_hardware:=false torque_enable:=false activate_trajectory_controller:=false \"$@\"' --", depends-on = ["build"] }
 # Real arm with PickNik RobStride driver + KDL gravity compensation. Enables torque on launch (holds on
@@ -46,9 +55,9 @@ engage = "bash -c 'source install/setup.bash && ros2 service call /robstride_har
 state = "bash -c 'source install/setup.bash && ros2 topic echo --once /robstride_hardware_interface/robstride_state'"
 # Joint-space move to rest (all 0) over 8 s. No collision check: run from a clear pose.
 home = "bash -c 'source install/setup.bash && ros2 action send_goal /rebot_arm_rs_trajectory_controller/follow_joint_trajectory control_msgs/action/FollowJointTrajectory \"{trajectory: {joint_names: [joint1,joint2,joint3,joint4,joint5,joint6], points: [{positions: [0,0,0,0,0,0], time_from_start: {sec: 8}}]}}\"'"
-# RoboPlan planner + RViz. Mock by default; `pixi run roboplan mock:=false` with `real` running.
+# RoboPlan planner + RViz. Mock by default; `sim:=true` for MuJoCo 4, `mock:=false` with `real`.
 roboplan = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_roboplan roboplan.launch.py \"$@\"' --", depends-on = ["build"] }
-# Interactive RoboPlan Viser web control UI (`http://127.0.0.1:8080`). Mock by default; `mock:=false` with `real`.
+# Interactive RoboPlan Viser web control UI (`http://127.0.0.1:8080`). Mock by default; `sim:=true` for MuJoCo 4, `mock:=false` with `real`.
 roboplan-viser = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_roboplan roboplan_viser.launch.py \"$@\"' --", depends-on = ["build"] }
 
 [dependencies]
@@ -67,6 +76,14 @@ ros-jazzy-robstride-sdk = { path = "external_packages/robstride_sdk/package.xml"
 ros-jazzy-robstride-interfaces = { path = "external_packages/robstride_interfaces/package.xml" }
 ros-jazzy-robstride-hardware-interface = { path = "external_packages/overrides/robstride_hardware_interface" }
 ros-jazzy-kdl-gravity-compensation-controller = { path = "external_packages/kdl_gravity_compensation_controller/package.xml" }
+# Open-source MuJoCo 4.2.0 ros2_control simulation stack (pixi-build-ros).
+ros-jazzy-mujoco-vendor = { path = "external_packages/overrides/mujoco_vendor" }
+ros-jazzy-mujoco-ros2-control-msgs = { path = "external_packages/mujoco_ros2_control/mujoco_ros2_control_msgs/package.xml" }
+ros-jazzy-mujoco-ros2-control-plugins = { path = "external_packages/overrides/mujoco_ros2_control_plugins" }
+ros-jazzy-mujoco-ros2-control = { path = "external_packages/overrides/mujoco_ros2_control" }
+glfw = ">=3.4,<4"
+patchelf = "*"
+pytest = "*"
 # RoboPlan (Pinocchio motion planning) used by src/rebot_arm_rs_roboplan.
 # Pinned due to pre-1.0 API churn; bump deliberately after reading the roboplan changelog.
 roboplan-python = "==0.8.0"
@@ -76,8 +93,11 @@ viser = ">=1.0,<2"
 # Installs the build and run dependencies src/ package.xml files declare; colcon builds them.
 [dev]
 ros-jazzy-rebot-arm-rs-roboplan = { path = "src/rebot_arm_rs_roboplan/package.xml" }
+ros-jazzy-rebot-arm-rs-sim = { path = "src/rebot_arm_rs_sim/package.xml" }
 
 [pypi-dependencies]
 motorbridge = "==0.6.1"
+# MuJoCo 4.2.0 Python bindings (matches mujoco_vendor 0.1.3; conda-forge is still 3.17.0).
+mujoco = "==4.2.0"
 # Orbbec Gemini 335 RGB stream in the roboplan Viser UI (Python 3.12 Linux wheel).
 pyorbbecsdk2 = "*"

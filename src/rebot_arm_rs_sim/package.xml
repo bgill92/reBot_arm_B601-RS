@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>rebot_arm_rs_sim</name>
+  <version>0.1.0</version>
+  <description>MuJoCo 4 physics simulation, build-time MJCF model generator, and contact tests for the Seeed reBot Arm B601-RS.</description>
+  <maintainer email="5256190+bgill92@users.noreply.github.com">Bilal Gill</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <build_depend>xacro</build_depend>
+
+  <!-- Not declared here, because pixi's [dev] would try to resolve them from conda:
+       rebot_arm_rs_roboplan (sibling in src/), mujoco_vendor, mujoco_ros2_control,
+       mujoco_ros2_control_msgs (built by pixi.toml [dependencies]). -->
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>controller_manager</exec_depend>
+  <exec_depend>controller_manager_msgs</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>xacro</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

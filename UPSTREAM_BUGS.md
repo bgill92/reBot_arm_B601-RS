@@ -9,8 +9,14 @@ PRs. Workarounds in this repo are listed so they can be removed once a fix lands
   `[package.build.source] path = "../somewhere"`, workspace sibling discovery resolves
   `<depend>` names relative to the *manifest* directory instead of the source directory, and does
   not auto-discover cross-repo sibling packages.
-  - Workaround: `external_packages/overrides/robstride_hardware_interface/pixi.toml` lists its
-    `robstride_sdk` and `robstride_interfaces` sibling dependencies explicitly.
+  - Workaround: `external_packages/overrides/{robstride_hardware_interface,mujoco_3d_lidar,mujoco_ros2_control_plugins,mujoco_ros2_control}/pixi.toml`
+    list their cross-repo / cross-subdir sibling dependencies explicitly.
+- [ ] **prefix-dev/pixi-build-backends** `pixi-build-ros`: bundled RoboStack rosdep map does not
+  map `patchelf` (declared as `<buildtool_depend>patchelf</buildtool_depend>` by
+  `pal-robotics/mujoco_vendor`), causing `pixi-build-ros` to look for nonexistent `ros-jazzy-patchelf`.
+  - Fix: add `patchelf: { conda: [patchelf] }` to RoboStack's rosdep mapping.
+  - Workaround: `external_packages/overrides/mujoco_vendor/pixi.toml` sets
+    `[package.build.config] extra-package-mappings = [{ patchelf = { conda = ["patchelf"] } }]`.
 - [ ] **prefix-dev/pixi** `pixi_build_backend` (`pixi-build-ros` 0.8.2, pixi 0.77.1):
   `crates/pixi_build_backend/src/tools.rs:463` panics with an unsigned underflow
   (`end byte index ... is out of bounds for string of length 260`) when the workspace path plus
@@ -27,6 +33,13 @@ PRs. Workarounds in this repo are listed so they can be removed once a fix lands
   - Workaround: `external_packages/rebot_arm_rs_ros2` is kept unbuilt as a mesh-only submodule;
     `src/rebot_arm_rs_roboplan/CMakeLists.txt` installs only its `meshes/` and `LICENSES/`
     directories directly into `share/rebot_arm_rs_roboplan`.
+
+- [ ] **pal-robotics/mujoco_vendor** `0.1.3` under `pixi-build-ros` / rattler-build: the
+  `install(CODE ... create_symlink)` block creating `lib/mujoco_vendor/*` symlinks does not survive
+  conda packaging, so `ros2 run mujoco_vendor <exe>` reports `No executable found` even though
+  binaries exist under `$CONDA_PREFIX/opt/mujoco_vendor/bin/`.
+  - Workaround: `pixi run sim-studio` invokes `$CONDA_PREFIX/opt/mujoco_vendor/bin/mujoco_studio`
+    directly with `--model_file=...`.
 
 ## Usability
 

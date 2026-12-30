@@ -1,0 +1,14 @@
+# mujoco_3d_lidar (test_depend of mujoco_ros2_control_plugins) with explicit
+# cross-repo sibling path to mujoco_vendor (4.2.0).
+[package.build.backend]
+name = "pixi-build-ros"
+version = "0.*"
+
+[package.build.source]
+path = "../../mujoco_ros2_control/mujoco_extensions/mujoco_3d_lidar"
+
+[package.host-dependencies]
+ros-jazzy-mujoco-vendor = { path = "../mujoco_vendor" }
+
+[package.run-dependencies]
+ros-jazzy-mujoco-vendor = { path = "../mujoco_vendor" }
