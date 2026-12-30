@@ -315,3 +315,26 @@ margins keep commands off the stops).
     nothing limits force if the script dies mid-close.
   - [ ] Test on cardboard at slow speed, then raise the speed.
   - [ ] Remove the script once upstream exports a gripper torque limit.
+- [ ] **Evaluate PickNik's open-source RobStride hardware driver** (from
+  [PickNikRobotics/moveit_pro_rebot_ws](https://github.com/PickNikRobotics/moveit_pro_rebot_ws),
+  no MoveIt Pro required): `PickNikRobotics/robstride_hardware_interface` (`ce6e8811`),
+  `PickNikRobotics/RobstrideSDK` (`9d070193`), `kmj060703/robstride_interfaces` (`8278bb1b`)
+  (all Apache-2.0) and `kdl_gravity_compensation_controller` (BSD-3-Clause). All ROS/C++
+  dependencies are already in this pixi env.
+  - **Gains:** `torque_enable:=false` limp inspection mode; guarded `~/relax` & `~/engage` at
+    HOME; `freeze_on_joint_loss` + decoded CAN fault frames; thermal latch (`100°C`/`75°C`);
+    power-cycle turn-wrap recovery, soft limits, velocity deadband; softer jaw gains
+    (`kp=12, kd=0.5`); proper open-source licenses.
+  - **Trade-offs:** position-only trajectory commands (no velocity feedforward in MIT mode),
+    no `zephyr_controllers` impedance/damping stack, nominal KDL gravity comp until fitted, and
+    motor-radian gripper (`0.0` closed → `~5.41 rad` open) with no driver-side offset.
+  - [ ] Prerequisite: finish **Re-zero motor 7 at fully closed** above (driver enforces URDF
+    bounds in motor radians).
+  - [ ] Add the submodules under `external_packages/` + `kdl_gravity_compensation_controller` and
+    wire them into the build as a side-by-side `ros2_control` backend.
+  - [ ] Add a PickNik `<ros2_control>` URDF block, 100 Hz `controllers.yaml` (`JTC` +
+    `kdl_gravity_compensation_controller` + gripper), `relax_safe_poses.yaml`, and `inspect` /
+    `relax` / `engage` pixi tasks.
+  - [ ] Update MoveIt / RoboPlan / Viser gripper targets if switching `joint7` to motor radians.
+  - [ ] Commission on hardware: verify motor IDs, joint axis signs, limits, and temperatures
+    limp (`torque_enable:=false`) before first `~/engage`, gravity-hold check, and `~/relax`.
