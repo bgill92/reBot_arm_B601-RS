@@ -40,19 +40,19 @@ clone without submodules: `git submodule update --init`.
 │   └── overrides/               # pixi-build wrappers that patch upstream packaging bugs
 └── src/
     ├── rebot_arm_rs_roboplan/   # see src/rebot_arm_rs_roboplan/README.md
-    │   ├── urdf/                # rebot_arm_rs.urdf.xacro (real / mock / mujoco backends + gripper_tcp)
-    │   ├── config/              # SRDF, TOPP-RA joint limits, 100 Hz controllers, relax_safe_poses, camera_extrinsics, RViz
+    │   ├── urdf/                # Robot and gripper URDF description
+    │   ├── config/              # SRDF, joint limits, ROS 2 controllers, safe poses, extrinsics, RViz
     │   ├── launch/
-    │   │   ├── robot.launch.py          # PickNik / mock / MuJoCo 4 bringup + JTC + gripper
-    │   │   ├── roboplan.launch.py       # RoboPlan action/service planner + RViz
-    │   │   └── roboplan_viser.launch.py # interactive Viser web control UI
-    │   ├── action/              # PlanAndExecute.action
-    │   ├── rebot_arm_rs_roboplan/       # planner_node, viser_node, calibrate_camera, extrinsics_calibration, orbbec_rgbd
-    │   └── test/                # offline synthetic depth-camera extrinsics calibration pytest suite
+    │   │   ├── robot.launch.py          # ros2_control robot bringup
+    │   │   ├── roboplan.launch.py       # RoboPlan planner and RViz
+    │   │   └── roboplan_viser.launch.py # Interactive Viser web control UI
+    │   ├── action/              # Motion planning action definition
+    │   ├── rebot_arm_rs_roboplan/       # Planner, Viser UI, and camera calibration nodes/modules
+    │   └── test/                # Camera extrinsics calibration tests
     └── rebot_arm_rs_sim/        # see src/rebot_arm_rs_sim/README.md
-        ├── launch/sim.launch.py # MuJoCo 4.2.0 physics sim bringup
-        ├── scripts/             # generate_mjcf.py (build-time URDF->MJCF), reset_sim.py
-        └── test/                # test_mujoco_model.py (MuJoCo 4.2.0 contract + contact tests)
+        ├── launch/sim.launch.py # MuJoCo simulation bringup
+        ├── scripts/             # MJCF model generator and sim reset utility
+        └── test/                # MuJoCo model and contact tests
 ```
 
 `overrides/` holds one `pixi.toml` per patched package: it builds the untouched submodule source

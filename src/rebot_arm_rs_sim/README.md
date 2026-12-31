@@ -8,14 +8,14 @@ Run all commands through the workspace pixi environment from the repo root.
 
 ```
 rebot_arm_rs_sim/
-├── CMakeLists.txt              # Build-time xacro -> URDF -> MJCF generation
+├── CMakeLists.txt              # Build-time MJCF generation and package install
 ├── launch/
-│   └── sim.launch.py           # MuJoCo 4.2.0 + ros2_control bringup
+│   └── sim.launch.py           # MuJoCo simulation bringup
 ├── scripts/
-│   ├── generate_mjcf.py        # URDF-to-MJCF compiler (adapted from PickNik rebot_b601_rs_sim, BSD-3-Clause)
-│   └── reset_sim.py            # Controller-safe keyframe reset utility
+│   ├── generate_mjcf.py        # URDF-to-MJCF model generator
+│   └── reset_sim.py            # Simulation keyframe reset utility
 └── test/
-    └── test_mujoco_model.py    # MuJoCo 4.2.0 model contract, jaw contact, and safety pytest suite
+    └── test_mujoco_model.py    # MuJoCo model and contact tests
 ```
 
 ## Build-Time Model Pipeline

@@ -9,28 +9,28 @@ Run all commands through the workspace pixi environment from the repo root.
 ```
 rebot_arm_rs_roboplan/
 ├── action/
-│   └── PlanAndExecute.action          # Joint-space or Cartesian gripper_tcp planning action
+│   └── PlanAndExecute.action          # Motion planning and execution action definition
 ├── config/
-│   ├── camera_extrinsics.yaml         # Default saved base_link -> gemini_color_optical_frame transform
-│   ├── controllers.yaml               # 100 Hz controller_manager, JTC, gripper, KDL gravity comp
-│   ├── rebot_arm_rs.srdf              # arm group (joint1..joint6) & self-collision matrix
-│   ├── relax_safe_poses.yaml          # Guarded HOME torque-off pose (+/-0.08 rad, 0.3 s stillness)
-│   ├── roboplan.rviz                  # RViz configuration
-│   └── roboplan_joint_limits.yaml     # Conservative TOPP-RA velocity/acceleration limits
+│   ├── camera_extrinsics.yaml         # Saved camera-to-robot extrinsics
+│   ├── controllers.yaml               # ROS 2 controller configuration
+│   ├── rebot_arm_rs.srdf              # Planning groups and self-collision pairs
+│   ├── relax_safe_poses.yaml          # Safe poses for guarded torque-off
+│   ├── roboplan.rviz                  # RViz visualization config
+│   └── roboplan_joint_limits.yaml     # Joint velocity and acceleration limits
 ├── launch/
-│   ├── robot.launch.py                # ros2_control bringup (real / mock / mujoco)
-│   ├── roboplan.launch.py             # planner_node + RViz
-│   └── roboplan_viser.launch.py       # Interactive Viser control UI + optional Orbbec RGB
+│   ├── robot.launch.py                # ros2_control robot bringup
+│   ├── roboplan.launch.py             # Planner node and RViz launch
+│   └── roboplan_viser.launch.py       # Interactive Viser control UI launch
 ├── rebot_arm_rs_roboplan/
-│   ├── planner_node.py                # RRT-Connect / OInK Cartesian / TOPP-RA ROS action & gripper service
-│   ├── viser_node.py                  # Browser 3D control UI (http://127.0.0.1:8080)
-│   ├── calibrate_camera.py            # Standalone Viser extrinsics calibrator (http://127.0.0.1:8081)
-│   ├── extrinsics_calibration.py      # Single-pose RANSAC table strip + 3-stage Cauchy ICP + RGB overlay
-│   └── orbbec_rgbd.py                 # pyorbbecsdk2 aligned RGB-D capture & temporal median depth helper
+│   ├── planner_node.py                # Motion planning action and gripper service node
+│   ├── viser_node.py                  # Interactive Viser web control UI
+│   ├── calibrate_camera.py            # Standalone Viser camera extrinsics calibrator
+│   ├── extrinsics_calibration.py      # Point-cloud-to-URDF extrinsics calibration solver
+│   └── orbbec_rgbd.py                 # Orbbec RGB-D capture helper
 ├── test/
-│   └── test_extrinsics_calibration.py # Offline synthetic depth-camera calibration pytest suite
+│   └── test_extrinsics_calibration.py # Offline extrinsics calibration tests
 └── urdf/
-    └── rebot_arm_rs.urdf.xacro        # Arm + official parallel gripper (joint7 in motor rad) + gripper_tcp
+    └── rebot_arm_rs.urdf.xacro        # Robot and gripper URDF description
 ```
 
 Visual and collision STL meshes are installed at build time from `external_packages/rebot_arm_rs_ros2/rebot_arm_rs_description`.
