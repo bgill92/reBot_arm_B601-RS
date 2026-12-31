@@ -33,6 +33,8 @@ def _launch_setup(context):
     use_mock = _as_bool(LaunchConfiguration("mock").perform(context))
     camera_arg = LaunchConfiguration("camera").perform(context).strip().lower()
     enable_camera = (not use_sim) if camera_arg == "auto" else _as_bool(camera_arg)
+    perception_arg = LaunchConfiguration("perception").perform(context).strip().lower()
+    enable_perception = enable_camera if perception_arg == "auto" else _as_bool(perception_arg)
 
     robot_description = ParameterValue(
         Command([FindExecutable(name="xacro"), " ", str(URDF), " hardware_interface:=mock"]),
@@ -59,6 +61,19 @@ def _launch_setup(context):
             )
         )
 
+    if enable_camera or enable_perception:
+        perc_share = Path(get_package_share_directory("rebot_arm_rs_perception"))
+        actions.append(
+            IncludeLaunchDescription(
+                str(perc_share / "launch" / "perception.launch.py"),
+                launch_arguments={
+                    "enable_camera": "true" if enable_camera else "false",
+                    "enable_perception": "true" if enable_perception else "false",
+                    "camera_fps": LaunchConfiguration("camera_fps"),
+                }.items(),
+            )
+        )
+
     actions.append(
         Node(
             package="rebot_arm_rs_roboplan",
@@ -71,7 +86,8 @@ def _launch_setup(context):
                 "host": LaunchConfiguration("host"),
                 "port": ParameterValue(LaunchConfiguration("port"), value_type=int),
                 "windowless": ParameterValue(LaunchConfiguration("windowless"), value_type=bool),
-                "camera": enable_camera,
+                "camera": enable_camera or enable_perception,
+                "perception_overlay": enable_perception,
                 "camera_fps": ParameterValue(LaunchConfiguration("camera_fps"), value_type=float),
                 "velocity_scale": ParameterValue(LaunchConfiguration("velocity_scale"), value_type=float),
                 "acceleration_scale": ParameterValue(LaunchConfiguration("acceleration_scale"), value_type=float),
@@ -92,6 +108,7 @@ def generate_launch_description():
         DeclareLaunchArgument("port", default_value="8080"),
         DeclareLaunchArgument("windowless", default_value="false"),
         DeclareLaunchArgument("camera", default_value="auto"),
+        DeclareLaunchArgument("perception", default_value="auto"),
         DeclareLaunchArgument("camera_fps", default_value="15.0"),
         DeclareLaunchArgument("velocity_scale", default_value="0.2"),
         DeclareLaunchArgument("acceleration_scale", default_value="0.2"),
