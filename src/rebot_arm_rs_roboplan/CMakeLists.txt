@@ -19,7 +19,13 @@ endif()
 
 install(DIRECTORY config launch urdf DESTINATION share/${PROJECT_NAME})
 install(DIRECTORY "${UPSTREAM_DESC_DIR}/meshes" "${UPSTREAM_DESC_DIR}/LICENSES" DESTINATION share/${PROJECT_NAME})
+install(FILES
+  rebot_arm_rs_roboplan/orbbec_rgbd.py
+  rebot_arm_rs_roboplan/extrinsics_calibration.py
+  DESTINATION lib/${PROJECT_NAME}
+)
 install(PROGRAMS rebot_arm_rs_roboplan/planner_node.py DESTINATION lib/${PROJECT_NAME} RENAME planner_node)
 install(PROGRAMS rebot_arm_rs_roboplan/viser_node.py DESTINATION lib/${PROJECT_NAME} RENAME viser_node)
+install(PROGRAMS rebot_arm_rs_roboplan/calibrate_camera.py DESTINATION lib/${PROJECT_NAME} RENAME calibrate_camera)
 
 ament_package()
