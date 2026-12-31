@@ -59,6 +59,10 @@ home = "bash -c 'source install/setup.bash && ros2 action send_goal /rebot_arm_r
 roboplan = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_roboplan roboplan.launch.py \"$@\"' --", depends-on = ["build"] }
 # Interactive RoboPlan Viser web control UI (`http://127.0.0.1:8080`). Mock by default; `sim:=true` for MuJoCo 4, `mock:=false` with `real`.
 roboplan-viser = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_roboplan roboplan_viser.launch.py \"$@\"' --", depends-on = ["build"] }
+# Interactive single-pose Orbbec Gemini 335 extrinsics calibrator (`http://127.0.0.1:8081`, zero arm motion).
+calibrate-camera = { cmd = "bash -c 'source install/setup.bash && ros2 run rebot_arm_rs_roboplan calibrate_camera \"$@\"' --", depends-on = ["build"] }
+# Offline synthetic depth-camera calibration pytest suite.
+test-calibration = { cmd = "bash -c 'source install/setup.bash && pytest src/rebot_arm_rs_roboplan/test/test_extrinsics_calibration.py -v'", depends-on = ["build"] }
 
 [dependencies]
 # ROS dependencies of src/ come from its package.xml through [dev]; list here only tools, the

@@ -39,19 +39,20 @@ clone without submodules: `git submodule update --init`.
 │   ├── rebot_arm_rs_ros2/       # unbuilt mesh-only submodule (visual/collision STLs + CERN-OHL-W-2.0)
 │   └── overrides/               # pixi-build wrappers that patch upstream packaging bugs
 └── src/
-    ├── rebot_arm_rs_roboplan/
-    │   ├── urdf/                # rebot_arm_rs.urdf.xacro (real / mock / mujoco backends + gripper_tcp)
-    │   ├── config/              # SRDF, TOPP-RA joint limits, 100 Hz controllers, relax_safe_poses, RViz
+    ├── rebot_arm_rs_roboplan/   # see src/rebot_arm_rs_roboplan/README.md
+    │   ├── urdf/                # Robot and gripper URDF description
+    │   ├── config/              # SRDF, joint limits, ROS 2 controllers, safe poses, extrinsics, RViz
     │   ├── launch/
-    │   │   ├── robot.launch.py          # PickNik / mock / MuJoCo 4 bringup + JTC + gripper
-    │   │   ├── roboplan.launch.py       # RoboPlan action/service planner + RViz
-    │   │   └── roboplan_viser.launch.py # interactive Viser web control UI
-    │   ├── action/              # PlanAndExecute.action
-    │   └── rebot_arm_rs_roboplan/       # planner_node.py, viser_node.py
-    └── rebot_arm_rs_sim/
-        ├── launch/sim.launch.py # MuJoCo 4.2.0 physics sim bringup
-        ├── scripts/             # generate_mjcf.py (build-time URDF->MJCF), reset_sim.py
-        └── test/                # test_mujoco_model.py (MuJoCo 4.2.0 contract + contact tests)
+    │   │   ├── robot.launch.py          # ros2_control robot bringup
+    │   │   ├── roboplan.launch.py       # RoboPlan planner and RViz
+    │   │   └── roboplan_viser.launch.py # Interactive Viser web control UI
+    │   ├── action/              # Motion planning action definition
+    │   ├── rebot_arm_rs_roboplan/       # Planner, Viser UI, and camera calibration nodes/modules
+    │   └── test/                # Camera extrinsics calibration tests
+    └── rebot_arm_rs_sim/        # see src/rebot_arm_rs_sim/README.md
+        ├── launch/sim.launch.py # MuJoCo simulation bringup
+        ├── scripts/             # MJCF model generator and sim reset utility
+        └── test/                # MuJoCo model and contact tests
 ```
 
 `overrides/` holds one `pixi.toml` per patched package: it builds the untouched submodule source
@@ -80,6 +81,8 @@ upstream and the submodule is bumped.
 | `pixi run home` | Moves all arm joints to 0 (the rest pose) over 8 s, straight in joint space, no collision check. |
 | `pixi run roboplan` | RoboPlan planner + RViz (`mock:=true` default, `sim:=true` for MuJoCo 4, `mock:=false` for real arm). |
 | `pixi run roboplan-viser` | Interactive Viser web control UI (`http://127.0.0.1:8080`, auto-opens browser; `sim:=true` for MuJoCo 4, `mock:=false` for real arm, `windowless:=true` to disable browser launch, `camera:=false` to disable Orbbec stream). |
+| `pixi run calibrate-camera` | Standalone Viser extrinsics calibrator (`http://127.0.0.1:8081`) for a tripod-mounted Orbbec Gemini 335: single-pose warm-start + ICP (`base_link` → `gemini_color_optical_frame`), zero arm motion. |
+| `pixi run test-calibration` | Offline synthetic depth-camera pytest suite for the camera extrinsics calibration solver. |
 
 Only one program may use `can0` at a time: `real`, `inspect`, `scan` and `gateway` exclude each other.
 
@@ -143,6 +146,17 @@ ros2 action send_goal /plan_and_execute rebot_arm_rs_roboplan/action/PlanAndExec
 # gripper (true = close [0.0 rad], false = open [5.0 rad]):
 ros2 service call /gripper std_srvs/srv/SetBool "{data: true}"
 ```
+
+### Camera extrinsics calibration (Orbbec Gemini 335)
+
+To calibrate a tripod-mounted **Orbbec Gemini 335** to `base_link` without fiducial markers or moving the arm, stop `roboplan-viser` (only one process may open the Orbbec USB device) and run:
+
+```bash
+pixi run calibrate-camera                    # opens Viser UI at http://127.0.0.1:8081
+pixi run test-calibration                    # offline synthetic depth-camera pytest suite
+```
+
+The tool streams the live aligned RGB-D point cloud alongside the `rebot_arm_rs` URDF mesh (using live `/joint_states` when available, or falling back to offline `HOME` `[0]*7` so 48 V can stay off). Use **Load Pose from File** or a viewpoint preset, drag the 6-DOF gizmo (~5 s) to roughly overlap the arm, click **Refine (ICP)** (15-frame temporal median depth + RANSAC table removal + 3-stage Cauchy ICP), inspect both the 3D fit and the **2D URDF Outline** on the RGB preview, and click **Save & Publish TF** to write `src/rebot_arm_rs_roboplan/config/camera_extrinsics.yaml` and broadcast `/tf_static` (`base_link` → `gemini_color_optical_frame`). See [src/rebot_arm_rs_roboplan/README.md](src/rebot_arm_rs_roboplan/README.md) for CLI options and YAML format.
 
 ### MuJoCo 4 simulation
 
