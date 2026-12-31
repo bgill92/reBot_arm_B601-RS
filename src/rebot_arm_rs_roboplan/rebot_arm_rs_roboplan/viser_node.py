@@ -12,7 +12,6 @@ Executes through the existing ros2_control stack:
 
 from __future__ import annotations
 
-import io
 import os
 import tempfile
 import threading
@@ -21,20 +20,22 @@ import webbrowser
 from pathlib import Path
 
 import numpy as np
-from PIL import Image as PILImage
 import pinocchio as pin
 import rclpy
 import viser
 from action_msgs.msg import GoalStatus
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from control_msgs.action import FollowJointTrajectory, ParallelGripperCommand
+from geometry_msgs.msg import PoseStamped
 from pinocchio.visualize import ViserVisualizer
 from rclpy.action import ActionClient
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.node import Node
-from sensor_msgs.msg import JointState
+from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
+from sensor_msgs.msg import Image, JointState
 from trajectory_msgs.msg import JointTrajectory as JointTrajectoryMsg
 from trajectory_msgs.msg import JointTrajectoryPoint
+from visualization_msgs.msg import Marker
 
 import roboplan.cartesian_planning as cartesian_planning
 import roboplan.core as core
@@ -88,8 +89,12 @@ class RoboplanViserNode(Node):
         self.declare_parameter("windowless", False)
         self.declare_parameter("camera", True)
         self.declare_parameter("camera_fps", 15.0)
-        self.declare_parameter("camera_width", 640)
-        self.declare_parameter("camera_height", 480)
+        self.declare_parameter("color_topic", "/camera/color/image_raw")
+        self.declare_parameter("debug_image_topic", "/perception/debug_image")
+        self.declare_parameter("ball_pose_topic", "/perception/ball_pose")
+        self.declare_parameter("ball_marker_topic", "/perception/ball_marker")
+        self.declare_parameter("perception_overlay", True)
+        self.declare_parameter("ball_timeout", 1.0)
         self.declare_parameter("velocity_scale", 0.2)
         self.declare_parameter("acceleration_scale", 0.2)
         self.declare_parameter("max_planning_time", 5.0)
@@ -128,8 +133,17 @@ class RoboplanViserNode(Node):
         self._executing = False
         self._preview_stop = threading.Event()
         self._preview_thread: threading.Thread | None = None
-        self._camera_stop = threading.Event()
-        self._camera_thread: threading.Thread | None = None
+        self._perception_lock = threading.Lock()
+        self._camera_min_period = 1.0 / max(1.0, float(self.get_parameter("camera_fps").value))
+        self._last_camera_push: float = 0.0
+        self._last_debug_rx: float = 0.0
+        self._camera_feed_enabled = bool(self.get_parameter("camera").value)
+        self._use_perception_overlay = bool(self.get_parameter("perception_overlay").value)
+        self._ball_pose_pos: np.ndarray | None = None
+        self._ball_pose_wxyz: np.ndarray | None = None
+        self._ball_radius_m: float = 0.03
+        self._rendered_ball_radius_m: float = 0.03
+        self._last_ball_rx: float = 0.0
         self._table_added = False
         self._status_text = "Waiting for /joint_states..."
         self._target_note = "Ready"
@@ -170,8 +184,24 @@ class RoboplanViserNode(Node):
         # Viser server + viewers + controls
         self._setup_viser()
 
-        if bool(self.get_parameter("camera").value):
-            self._start_camera()
+        # ROS 2 camera & perception subscribers (read-only visualization; camera USB owned by orbbec_camera_node).
+        self._sensor_qos = QoSProfile(
+            reliability=ReliabilityPolicy.BEST_EFFORT,
+            history=HistoryPolicy.KEEP_LAST,
+            depth=2,
+        )
+        self._color_sub = self.create_subscription(
+            Image, str(self.get_parameter("color_topic").value), self._color_image_cb, self._sensor_qos
+        )
+        self._debug_sub = None
+        if self._camera_feed_enabled and self._use_perception_overlay:
+            self._ensure_debug_sub(True)
+        self.create_subscription(
+            PoseStamped, str(self.get_parameter("ball_pose_topic").value), self._ball_pose_cb, 10
+        )
+        self.create_subscription(
+            Marker, str(self.get_parameter("ball_marker_topic").value), self._ball_marker_cb, 10
+        )
 
         # Periodic 20 Hz UI/robot sync timer
         self.create_timer(0.05, self._display_tick)
@@ -299,6 +329,22 @@ class RoboplanViserNode(Node):
             visible=False,
         )
 
+        # Read-only 3D perception visualization (hidden until /perception/ball_pose arrives)
+        self._ball_sphere = self._server.scene.add_icosphere(
+            "/perception/ball",
+            radius=self._rendered_ball_radius_m,
+            color=(40, 145, 255),
+            position=(0.0, 0.0, 0.0),
+            opacity=0.72,
+            visible=False,
+        )
+        self._ball_frame = self._server.scene.add_frame(
+            "/perception/ball_pose",
+            axes_length=0.075,
+            axes_radius=0.003,
+            visible=False,
+        )
+
         self._build_gui()
 
     def _build_gui(self):
@@ -357,10 +403,13 @@ class RoboplanViserNode(Node):
             self._gripper_open_btn = gui.add_button(f"Open ({self._gripper_open:.1f})")
             self._gripper_close_btn = gui.add_button(f"Close ({self._gripper_closed:.1f})")
 
-        with gui.add_folder("Camera (Orbbec RGB)", expand_by_default=bool(self.get_parameter("camera").value)):
+        with gui.add_folder("Camera & Perception (ROS 2)", expand_by_default=bool(self.get_parameter("camera").value)):
             self._camera_status_md = gui.add_markdown(
-                "Connecting..." if bool(self.get_parameter("camera").value) else "Disabled (`camera:=false`)"
+                f"Waiting for `{self.get_parameter('color_topic').value}`..."
+                if bool(self.get_parameter("camera").value)
+                else "Feed hidden (`camera:=false`)"
             )
+            self._ball_status_md = gui.add_markdown("**Ball:** Not detected")
             self._camera_image = gui.add_image(
                 np.zeros((2, 2, 3), dtype=np.uint8),
                 label="RGB",
@@ -369,9 +418,12 @@ class RoboplanViserNode(Node):
                 visible=False,
             )
             self._camera_enable_cb = gui.add_checkbox(
-                "Stream RGB", initial_value=bool(self.get_parameter("camera").value)
+                "Show camera feed", initial_value=bool(self.get_parameter("camera").value)
             )
-            self._camera_reconnect_btn = gui.add_button("Reconnect Camera")
+            self._perception_overlay_cb = gui.add_checkbox(
+                "Show perception overlay", initial_value=bool(self.get_parameter("perception_overlay").value)
+            )
+            self._show_ball_3d_cb = gui.add_checkbox("Show 3D ball & pose", initial_value=True)
 
         with gui.add_folder("Display & Scene", expand_by_default=False):
             self._show_ghost_cb = gui.add_checkbox("Show ghost robot", initial_value=True)
@@ -405,7 +457,10 @@ class RoboplanViserNode(Node):
         )
 
         self._camera_enable_cb.on_update(lambda _: self._on_camera_toggle(bool(self._camera_enable_cb.value)))
-        self._camera_reconnect_btn.on_click(lambda _: self._restart_camera())
+        self._perception_overlay_cb.on_update(
+            lambda _: self._on_overlay_toggle(bool(self._perception_overlay_cb.value))
+        )
+        self._show_ball_3d_cb.on_update(lambda _: self._refresh_ball_visuals())
 
         self._show_ghost_cb.on_update(lambda _: self._ghost_viz.displayVisuals(bool(self._show_ghost_cb.value)))
         self._show_gizmo_cb.on_update(lambda _: setattr(self._gizmo, "visible", bool(self._show_gizmo_cb.value)))
@@ -455,6 +510,7 @@ class RoboplanViserNode(Node):
         return q
 
     def _display_tick(self):
+        self._refresh_ball_visuals()
         live_q = self._live_full_q()
         if live_q is None:
             self._status_text = "Waiting for fresh `/joint_states`..."
@@ -899,136 +955,125 @@ class RoboplanViserNode(Node):
         else:
             self._status_text = f"Gripper finished (status={wrapper.status}, stalled={outcome.stalled})."
 
-    # ------------------------------------------------------- Orbbec RGB feed
+    # ---------------------------------------------- ROS 2 camera & perception
+
+    def _ensure_debug_sub(self, subscribe: bool) -> None:
+        if subscribe and self._debug_sub is None:
+            self._debug_sub = self.create_subscription(
+                Image,
+                str(self.get_parameter("debug_image_topic").value),
+                self._debug_image_cb,
+                self._sensor_qos,
+            )
+        elif not subscribe and self._debug_sub is not None:
+            self.destroy_subscription(self._debug_sub)
+            self._debug_sub = None
+            self._last_debug_rx = 0.0
 
     def _on_camera_toggle(self, enabled: bool):
-        if enabled:
-            self._start_camera()
+        self._camera_feed_enabled = enabled
+        self._ensure_debug_sub(enabled and self._use_perception_overlay)
+        if not enabled:
+            self._camera_image.visible = False
+            self._camera_status_md.content = "Feed paused"
         else:
-            self._stop_camera()
-            self._camera_status_md.content = "Paused"
+            self._camera_status_md.content = f"Waiting for `{self.get_parameter('color_topic').value}`..."
 
-    def _restart_camera(self):
-        self._stop_camera()
-        self._camera_enable_cb.value = True
-        self._start_camera()
-
-    def _start_camera(self):
-        if self._camera_thread is not None and self._camera_thread.is_alive():
-            return
-        self._camera_stop.clear()
-        self._camera_status_md.content = "Connecting to Orbbec camera..."
-        self._camera_thread = threading.Thread(target=self._camera_loop, daemon=True)
-        self._camera_thread.start()
-
-    def _stop_camera(self):
-        self._camera_stop.set()
-        if self._camera_thread is not None and self._camera_thread.is_alive():
-            self._camera_thread.join(timeout=2.0)
-        self._camera_image.visible = False
-
-    def _camera_loop(self):
-        try:
-            import pyorbbecsdk as ob
-        except ImportError:
-            msg = "`pyorbbecsdk2` not installed (run `pixi install`)"
-            self.get_logger().warn(msg)
-            self._camera_status_md.content = msg
-            return
-
-        pipeline = None
-        try:
-            pipeline = ob.Pipeline()
-            config = ob.Config()
-            profiles = pipeline.get_stream_profile_list(ob.OBSensorType.COLOR_SENSOR)
-            width = int(self.get_parameter("camera_width").value)
-            height = int(self.get_parameter("camera_height").value)
-
-            color_profile = None
-            for fmt in (ob.OBFormat.RGB, ob.OBFormat.MJPG):
-                for fps in (30, 15):
-                    try:
-                        color_profile = profiles.get_video_stream_profile(width, height, fmt, fps)
-                        break
-                    except Exception:
-                        pass
-                if color_profile is not None:
-                    break
-            if color_profile is None:
-                color_profile = profiles.get_default_video_stream_profile()
-
-            config.enable_stream(color_profile)
-            pipeline.start(config)
-            self._camera_status_md.content = (
-                f"Streaming `{color_profile.get_width()}x{color_profile.get_height()}` "
-                f"(`{color_profile.get_format()}`)"
-            )
-            self.get_logger().info(
-                f"Orbbec RGB stream started: {color_profile.get_width()}x{color_profile.get_height()} "
-                f"{color_profile.get_format()}"
-            )
-
-            convert_filter = ob.FormatConvertFilter()
-            min_period = 1.0 / max(1.0, float(self.get_parameter("camera_fps").value))
-            last_push = 0.0
-
-            while not self._camera_stop.is_set():
-                frames = pipeline.wait_for_frames(200)
-                if frames is None:
-                    continue
-                color_frame = frames.get_color_frame()
-                if color_frame is None:
-                    continue
-                now = time.monotonic()
-                if (now - last_push) < min_period:
-                    continue
-                rgb = self._decode_orbbec_rgb(ob, color_frame, convert_filter)
-                if rgb is None:
-                    continue
-                self._camera_image.image = rgb
-                if not self._camera_image.visible:
-                    self._camera_image.visible = True
-                last_push = now
-        except Exception as exc:
-            self.get_logger().warn(f"Orbbec camera unavailable: {exc}")
-            self._camera_status_md.content = (
-                f"Camera unavailable: `{exc}`  \n"
-                "Check USB connection and udev rules, then click **Reconnect Camera**."
-            )
-        finally:
-            if pipeline is not None:
-                try:
-                    pipeline.stop()
-                except Exception:
-                    pass
+    def _on_overlay_toggle(self, enabled: bool):
+        self._use_perception_overlay = enabled
+        self._ensure_debug_sub(self._camera_feed_enabled and enabled)
 
     @staticmethod
-    def _decode_orbbec_rgb(ob, frame, convert_filter) -> np.ndarray | None:
-        fmt = frame.get_format()
-        w, h = frame.get_width(), frame.get_height()
-        raw = bytes(frame.get_data())
+    def _decode_ros_rgb(msg: Image) -> np.ndarray | None:
+        enc = msg.encoding.strip().lower()
+        raw = np.frombuffer(msg.data, dtype=np.uint8)
+        if enc == "rgb8":
+            return raw.reshape((msg.height, msg.width, 3))
+        if enc == "bgr8":
+            return raw.reshape((msg.height, msg.width, 3))[:, :, ::-1].copy()
+        if enc == "rgba8":
+            return raw.reshape((msg.height, msg.width, 4))[:, :, :3]
+        if enc == "bgra8":
+            return raw.reshape((msg.height, msg.width, 4))[:, :, 2::-1].copy()
+        return None
 
-        if fmt == ob.OBFormat.RGB:
-            return np.frombuffer(raw, dtype=np.uint8).reshape((h, w, 3))
-        if fmt == ob.OBFormat.BGR:
-            return np.frombuffer(raw, dtype=np.uint8).reshape((h, w, 3))[:, :, ::-1].copy()
-        if fmt == ob.OBFormat.MJPG:
-            return np.asarray(PILImage.open(io.BytesIO(raw)).convert("RGB"))
+    def _push_camera_image(self, msg: Image, source_label: str) -> None:
+        now = time.monotonic()
+        if (now - self._last_camera_push) < self._camera_min_period:
+            return
+        rgb = self._decode_ros_rgb(msg)
+        if rgb is None:
+            return
+        self._camera_image.image = rgb
+        if not self._camera_image.visible:
+            self._camera_image.visible = True
+        self._camera_status_md.content = f"Streaming `{msg.width}x{msg.height}` ({source_label})"
+        self._last_camera_push = now
 
-        conv_map = {
-            ob.OBFormat.YUYV: getattr(ob.OBConvertFormat, "YUYV_TO_RGB", None),
-            ob.OBFormat.UYVY: getattr(ob.OBConvertFormat, "UYVY_TO_RGB", None),
-            ob.OBFormat.I420: getattr(ob.OBConvertFormat, "I420_TO_RGB", None),
-        }
-        conv = conv_map.get(fmt)
-        if conv is None:
-            raise RuntimeError(f"unsupported Orbbec color format: {fmt}")
-        convert_filter.set_format_convert_format(conv)
-        out = convert_filter.process(frame)
-        if out is None:
-            return None
-        out_video = out.as_video_frame()
-        return np.frombuffer(bytes(out_video.get_data()), dtype=np.uint8).reshape((h, w, 3))
+    def _color_image_cb(self, msg: Image) -> None:
+        if not self._camera_feed_enabled:
+            return
+        # Prefer /perception/debug_image when overlay is enabled and recently active.
+        if self._use_perception_overlay and (time.monotonic() - self._last_debug_rx) < 0.75:
+            return
+        self._push_camera_image(msg, "raw RGB")
+
+    def _debug_image_cb(self, msg: Image) -> None:
+        self._last_debug_rx = time.monotonic()
+        if not self._camera_feed_enabled or not self._use_perception_overlay:
+            return
+        self._push_camera_image(msg, "perception overlay")
+
+    def _ball_pose_cb(self, msg: PoseStamped) -> None:
+        p = msg.pose.position
+        q = msg.pose.orientation
+        with self._perception_lock:
+            self._ball_pose_pos = np.array([p.x, p.y, p.z], dtype=np.float64)
+            self._ball_pose_wxyz = np.array([q.w, q.x, q.y, q.z], dtype=np.float64)
+            self._last_ball_rx = time.monotonic()
+
+    def _ball_marker_cb(self, msg: Marker) -> None:
+        with self._perception_lock:
+            if msg.action == Marker.DELETE:
+                self._last_ball_rx = 0.0
+                return
+            if msg.scale.x > 0.0:
+                self._ball_radius_m = 0.5 * float(msg.scale.x)
+
+    def _refresh_ball_visuals(self) -> None:
+        timeout = float(self.get_parameter("ball_timeout").value)
+        with self._perception_lock:
+            fresh = self._last_ball_rx > 0.0 and (time.monotonic() - self._last_ball_rx) <= timeout
+            pos = self._ball_pose_pos.copy() if (fresh and self._ball_pose_pos is not None) else None
+            wxyz = self._ball_pose_wxyz.copy() if (fresh and self._ball_pose_wxyz is not None) else None
+            radius = float(self._ball_radius_m)
+
+        show = bool(self._show_ball_3d_cb.value) and pos is not None and wxyz is not None
+        if show and pos is not None and wxyz is not None:
+            if abs(radius - self._rendered_ball_radius_m) > 0.002:
+                self._rendered_ball_radius_m = radius
+                self._ball_sphere = self._server.scene.add_icosphere(
+                    "/perception/ball",
+                    radius=radius,
+                    color=(40, 145, 255),
+                    position=pos,
+                    opacity=0.72,
+                    visible=True,
+                )
+            else:
+                self._ball_sphere.position = pos
+                self._ball_sphere.visible = True
+            self._ball_frame.position = pos
+            self._ball_frame.wxyz = wxyz
+            self._ball_frame.visible = True
+            self._ball_status_md.content = (
+                f"**Ball (`base_link`):** `({pos[0]:+.3f}, {pos[1]:+.3f}, {pos[2]:+.3f}) m`  \n"
+                f"**Est. diameter:** `{2000.0 * radius:.1f} mm`"
+            )
+        else:
+            self._ball_sphere.visible = False
+            self._ball_frame.visible = False
+            self._ball_status_md.content = "**Ball:** Not detected"
 
 
 def main():
@@ -1039,7 +1084,6 @@ def main():
     try:
         executor.spin()
     finally:
-        node._stop_camera()
         node._preview_stop.set()
         node._server.stop()
         node.destroy_node()

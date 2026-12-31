@@ -39,6 +39,11 @@ clone without submodules: `git submodule update --init`.
 │   ├── rebot_arm_rs_ros2/       # unbuilt mesh-only submodule (visual/collision STLs + CERN-OHL-W-2.0)
 │   └── overrides/               # pixi-build wrappers that patch upstream packaging bugs
 └── src/
+    ├── rebot_arm_rs_perception/ # see src/rebot_arm_rs_perception/README.md
+    │   ├── config/              # Classical blue-ball HSV, ROI, and sphere-fit parameters
+    │   ├── launch/              # Dedicated Orbbec RGB-D camera + perception stack bringup
+    │   ├── rebot_arm_rs_perception/ # Orbbec RGB-D helper/node and blue-ball 3D perception node
+    │   └── test/                # Offline synthetic RGB-D perception & IK tests
     ├── rebot_arm_rs_roboplan/   # see src/rebot_arm_rs_roboplan/README.md
     │   ├── urdf/                # Robot and gripper URDF description
     │   ├── config/              # SRDF, joint limits, ROS 2 controllers, safe poses, extrinsics, RViz
@@ -80,7 +85,9 @@ upstream and the submodule is bumped.
 | `pixi run state` | One-shot snapshot of `/robstride_hardware_interface/robstride_state` (`enabled`, `run_state`, `fault_bits`, `comm_state`). |
 | `pixi run home` | Moves all arm joints to 0 (the rest pose) over 8 s, straight in joint space, no collision check. |
 | `pixi run roboplan` | RoboPlan planner + RViz (`mock:=true` default, `sim:=true` for MuJoCo 4, `mock:=false` for real arm). |
-| `pixi run roboplan-viser` | Interactive Viser web control UI (`http://127.0.0.1:8080`, auto-opens browser; `sim:=true` for MuJoCo 4, `mock:=false` for real arm, `windowless:=true` to disable browser launch, `camera:=false` to disable Orbbec stream). |
+| `pixi run roboplan-viser` | Interactive Viser web control UI (`http://127.0.0.1:8080`, auto-opens browser; `sim:=true` for MuJoCo 4, `mock:=false` for real arm, `windowless:=true` to disable browser launch, `camera:=false` / `perception:=false` to disable camera/perception launch). |
+| `pixi run perception` | Dedicated Orbbec Gemini 335 ROS 2 RGB-D camera node + classical blue-ball 3D perception node (`/perception/ball_pose`, `/perception/ball_marker`, `/perception/debug_image`, `/tf_static`; pass `rviz:=true` to open RViz). |
+| `pixi run test-perception` | Offline synthetic RGB-D pytest suite for blue-ball 3D center accuracy and Pinocchio IK reachability. |
 | `pixi run calibrate-camera` | Standalone Viser extrinsics calibrator (`http://127.0.0.1:8081`) for a tripod-mounted Orbbec Gemini 335: single-pose warm-start + ICP (`base_link` → `gemini_color_optical_frame`), zero arm motion. |
 | `pixi run test-calibration` | Offline synthetic depth-camera pytest suite for the camera extrinsics calibration solver. |
 

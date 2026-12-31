@@ -1,0 +1,44 @@
+# Classical RGB-D blue squishy ball perception parameters.
+# OpenCV HSV ranges: H in [0, 179], S in [0, 255], V in [0, 255].
+
+hsv_h_min: 95
+hsv_h_max: 135
+hsv_s_min: 80
+hsv_s_max: 255
+hsv_v_min: 40
+hsv_v_max: 255
+
+# 2D mask cleanup & contour gates
+morph_kernel_px: 5
+mask_erode_px: 3
+min_area_px: 150
+min_circularity: 0.45
+min_fill_ratio: 0.50
+
+# Depth filtering & 3D sphere center fit (meters)
+min_depth_m: 0.25
+max_depth_m: 2.00
+min_depth_points: 20
+# Leave null to auto-estimate radius from 2D mask + front depth; set to ruler-measured diameter (e.g. 0.060) to override.
+known_diameter_m: null
+min_radius_m: 0.012
+max_radius_m: 0.055
+max_fit_rms_m: 0.015
+
+# Tabletop workspace ROI in base_link (meters) to reject blue background clutter
+roi_x_min: -0.05
+roi_x_max: 0.65
+roi_y_min: -0.50
+roi_y_max: 0.50
+roi_z_min: -0.01
+roi_z_max: 0.35
+
+# Temporal median smoothing (frames / meters / seconds)
+filter_window: 5
+filter_jump_reset_m: 0.04
+filter_timeout_s: 0.5
+
+# Published /perception/ball_pose orientation in base_link:
+#   "top_down" -> +X_tcp = -Z_base with radial yaw atan2(y, x) (18/18 Pinocchio IK reachable)
+#   "identity" -> neutral [0, 0, 0, 1] orientation
+orientation_mode: top_down

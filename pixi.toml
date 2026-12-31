@@ -63,6 +63,10 @@ roboplan-viser = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebo
 calibrate-camera = { cmd = "bash -c 'source install/setup.bash && ros2 run rebot_arm_rs_roboplan calibrate_camera \"$@\"' --", depends-on = ["build"] }
 # Offline synthetic depth-camera calibration pytest suite.
 test-calibration = { cmd = "bash -c 'source install/setup.bash && pytest src/rebot_arm_rs_roboplan/test/test_extrinsics_calibration.py -v'", depends-on = ["build"] }
+# Dedicated Orbbec RGB-D camera driver + classical blue-ball 3D perception stack (`rviz:=true` for RViz).
+perception = { cmd = "bash -c 'source install/setup.bash && ros2 launch rebot_arm_rs_perception perception.launch.py \"$@\"' --", depends-on = ["build"] }
+# Offline synthetic RGB-D blue-ball perception & Pinocchio IK contract pytest suite.
+test-perception = { cmd = "bash -c 'source install/setup.bash && pytest src/rebot_arm_rs_perception/test/test_ball_perception.py -v'", depends-on = ["build"] }
 
 [dependencies]
 # ROS dependencies of src/ come from its package.xml through [dev]; list here only tools, the
@@ -96,6 +100,7 @@ viser = ">=1.0,<2"
 
 # Installs the build and run dependencies src/ package.xml files declare; colcon builds them.
 [dev]
+ros-jazzy-rebot-arm-rs-perception = { path = "src/rebot_arm_rs_perception/package.xml" }
 ros-jazzy-rebot-arm-rs-roboplan = { path = "src/rebot_arm_rs_roboplan/package.xml" }
 ros-jazzy-rebot-arm-rs-sim = { path = "src/rebot_arm_rs_sim/package.xml" }
 
